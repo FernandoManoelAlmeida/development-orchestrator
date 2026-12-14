@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{"command": "python3 {hooks_dir}/session_start.py"}],
+    "beforeShellExecution": [
+      {
+        "command": "python3 {hooks_dir}/before_shell.py",
+        "failClosed": true
+      }
+    ]
+  }
+}

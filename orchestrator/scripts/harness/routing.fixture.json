@@ -22,15 +22,20 @@
     "setting/TUTORIAL.md",
     "setting/repos.manifest.json",
     "FILL-SETTING.md",
+    "docs/examples/minimal-instance/README.md",
+    "docs/README.md",
+    "orchestrator/hosts/registry.json",
+    "orchestrator/hosts/README.md",
+    "orchestrator/hosts/detect.py",
+    "orchestrator/hosts/apply.py",
     "orchestrator/scripts/bootstrap.sh",
     "orchestrator/scripts/bootstrap.py",
     "orchestrator/scripts/bootstrap.bat",
     "orchestrator/scripts/sync_repos/sync_repos.py",
     "orchestrator/scripts/sync_repos/sync_repos.sh",
     "orchestrator/scripts/harness/smoke_routing.py",
-    "orchestrator/skills/README.md",
-    "orchestrator/skills/generic/caveman/SKILL.md",
-    "orchestrator/skills/sync-repos/SKILL.md"
+    "orchestrator/scripts/harness/validate_setting.py",
+    "orchestrator/skills/README.md"
   ],
   "hooks": []
 }

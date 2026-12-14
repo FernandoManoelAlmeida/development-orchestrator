@@ -133,9 +133,12 @@ class BootstrapBatTests(unittest.TestCase):
         self.assertNotIn("<<", text)
         self.assertIn("bootstrap.py", text)
 
-    def test_cursor_hooks_fail_closed(self) -> None:
-        bootstrap = _load_bootstrap()
-        hook = bootstrap.CURSOR_HOOKS["hooks"]["beforeShellExecution"][0]
+    def test_linked_full_hooks_fail_closed(self) -> None:
+        import json
+
+        path = ROOT / "orchestrator" / "hosts" / "hooks" / "linked_full.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        hook = data["hooks"]["beforeShellExecution"][0]
         self.assertTrue(hook.get("failClosed"))
 
 

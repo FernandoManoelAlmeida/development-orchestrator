@@ -3,6 +3,7 @@ name: harness
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   harness:
@@ -17,6 +18,15 @@ jobs:
           CURSOR_AGENT: "1"
         run: python3 orchestrator/scripts/bootstrap.py --host-only
       - name: Unit tests
-        run: python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'
+        env:
+          HUB_BOOTSTRAP_INTEGRATION: "1"
+        run: |
+          python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'
+          python3 -m unittest discover -s orchestrator/hosts -p 'test_*.py'
       - name: Routing smoke
         run: python3 orchestrator/scripts/harness/smoke_routing.py
+      - name: Validate setting (template)
+        run: python3 orchestrator/scripts/harness/validate_setting.py
+      - name: Validate setting (instance mode, dispatch only)
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 orchestrator/scripts/harness/validate_setting.py --instance

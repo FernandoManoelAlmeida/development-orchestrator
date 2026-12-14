@@ -37,6 +37,10 @@ Those data live in `setting/`. Child content lives in `repos/`.
 
 Do not fill `setting/host.json` by hand. The bootstrap generates that file.
 
+## Schema versions
+
+Setting JSON files use optional top-level `"schemaVersion": 1` (`init.json`, `language.json`, `routing.json`, `repos.manifest.json`). The manifest keeps `repos` as an array alongside `schemaVersion`. Bootstrap stamps version `1` when it writes `init.json` and `language.json`. Older forks without `schemaVersion` still work; validators and bootstrap treat missing version as legacy. If `schemaVersion` is newer than the hub supports, bootstrap prints a warning.
+
 ## Steps
 
 1. Copy this hub into the new project folder.
@@ -50,6 +54,11 @@ Do not fill `setting/host.json` by hand. The bootstrap generates that file.
 9. Write `setting/MEMORY.md` with wings and landmarks.
 10. If the domain has offload, write `setting/SUBAGENTS.md`.
 11. Keep `AGENTS.md` as an index. It only points to `setting/` and `orchestrator/`.
+
+## See also
+
+- Minimal filled-instance samples (reference only, not a copy-paste of `setting/`): [`docs/examples/minimal-instance/README.md`](docs/examples/minimal-instance/README.md)
+- Cross-check JSON after editing: `python3 orchestrator/scripts/harness/validate_setting.py --instance`
 
 ## After filling
 
@@ -69,6 +78,7 @@ Check the harness:
 
 ```bash
 python3 orchestrator/scripts/harness/smoke_routing.py
+python3 orchestrator/scripts/harness/validate_setting.py --instance
 ```
 
 The clone does not ship a host adapter. Bootstrap reads `setting/README.md`, detects the IDE and the AI, creates adapter links to `orchestrator/` and `setting/skills/`, writes `setting/host.json`, and clones children from the manifest. Git ignores the generated adapter.

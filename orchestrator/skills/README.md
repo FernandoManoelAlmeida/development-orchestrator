@@ -4,7 +4,7 @@
 
 | Folder | Contents |
 |--------|----------|
-| `generic/` | Portable skills. See [`generic/README.md`](generic/README.md) |
+| `generic/` | Portable skills in `generic/<slug>/` (Apache-2.0 / opt-in where noted) |
 | `sync-repos/` | Multi-repo pull, commit, and push |
 | [`setting/skills/`](../../setting/skills/) | Child proxies of this instance |
 

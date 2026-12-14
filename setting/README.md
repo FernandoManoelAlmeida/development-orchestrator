@@ -6,6 +6,8 @@ The CLI that runs bootstrap lives in `orchestrator/scripts/`. Canonical file: `o
 
 The git clone does not include a host adapter. Run bootstrap after clone. The adapter is local. Git ignores it.
 
+Host adapters: [`orchestrator/hosts/README.md`](../orchestrator/hosts/README.md). Runtime record: `setting/host.json` (generated).
+
 This `setting/` is a skeleton. Fill it according to [`FILL-SETTING.md`](../FILL-SETTING.md) before using the hub on a concrete project.
 
 ## First AI read
@@ -13,14 +15,12 @@ This `setting/` is a skeleton. Fill it according to [`FILL-SETTING.md`](../FILL-
 1. List `setting/`.
 2. Read this file.
 3. Read the other instruction files in this folder, if they exist.
-4. Detect the session IDE and AI.
-5. Build the current host adapter with links to `orchestrator/` and `setting/skills/`.
-6. Remove adapters of other hosts. On Cursor, leave an empty `.claude` folder. That empty folder is a Cursor sandbox mount point. It is not a Claude adapter.
-7. Read [`INIT.md`](INIT.md) and [`init.json`](init.json). If `"started": false`, tell the user how to start the template. Offer start with the tutorial or skip the tutorial. Do not ask start languages until the user starts the template.
-8. Read [`LANGUAGE.md`](LANGUAGE.md) and [`language.json`](language.json). After init starts, ask chat and template languages. Default for each: `en-US`. Store the answers in `language.json`. Ask each new repository when it is installed.
-9. Read [`ROUTING.md`](ROUTING.md), [`GUARDRAILS.md`](GUARDRAILS.md), and [`MEMORY.md`](MEMORY.md).
-10. Read [`AGENTS.md`](../AGENTS.md) — generic root index.
-11. If the install is complete and init has started, clone children according to [`repos.manifest.json`](repos.manifest.json).
+4. Run bootstrap for the current host: `python3 orchestrator/scripts/bootstrap.py --host-only` (details in [`orchestrator/hosts/README.md`](../orchestrator/hosts/README.md)).
+5. Read [`INIT.md`](INIT.md) and [`init.json`](init.json). If `"started": false`, tell the user how to start the template. Offer start with the tutorial or skip the tutorial. Do not ask start languages until the user starts the template.
+6. Read [`LANGUAGE.md`](LANGUAGE.md) and [`language.json`](language.json). After init starts, ask chat and template languages. Default for each: `en-US`. Store the answers in `language.json`. Ask each new repository when it is installed.
+7. Read [`ROUTING.md`](ROUTING.md), [`GUARDRAILS.md`](GUARDRAILS.md), and [`MEMORY.md`](MEMORY.md).
+8. Read [`AGENTS.md`](../AGENTS.md) — generic root index.
+9. If the install is complete and init has started, clone children according to [`repos.manifest.json`](repos.manifest.json).
 
 Do not start from the IDE folder. Do not copy the canonical body of `orchestrator/` into the adapter.
 
@@ -85,8 +85,8 @@ First actions, before cloning:
 
 1. Reads the instructions in this folder (`setting/README.md`).
 2. Detects the session IDE and AI (environment variables and host signals).
-3. Creates only the agent files that host needs. IDE folders hold links to `orchestrator/` and `setting/skills/`. The AI finds those links in the paths the host already loads. Cursor is the complete adapter. Claude, Gemini, and Trae are partial. See root `AGENTS.md`.
-4. Removes adapters and stubs of other hosts that do not serve this environment. On Cursor, leave an empty `.claude` folder. The Linux sandbox of Cursor creates that empty folder when it is missing. It is not a Claude adapter. An empty leftover folder of another host is not a smoke failure.
+3. Creates only the agent files that host needs (see `setting/host.json` after bootstrap). Adapter folders hold links to `orchestrator/` and `setting/skills/` when capabilities allow. See [`orchestrator/hosts/README.md`](../orchestrator/hosts/README.md).
+4. Removes adapters and stubs of other hosts that do not serve this environment. May leave empty folders per `sandbox_keep_empty` in [`orchestrator/hosts/registry.json`](../orchestrator/hosts/registry.json). An empty leftover folder is not a smoke failure.
 5. Writes the result to `setting/host.json`.
 
 Run bootstrap inside the IDE or the agent CLI. Outside that environment the host may be `unknown` and the CLI does not remove adapters.

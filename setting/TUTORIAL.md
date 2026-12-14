@@ -43,7 +43,7 @@ Give short tips to start developing in that repo: read the child's `AGENTS.md`, 
 
 ### 4. Fill `setting/`
 
-Walk [`FILL-SETTING.md`](../FILL-SETTING.md). Help fill routing, guardrails, memory, skills proxies, and `routing.json` if the user wants that now.
+Walk [`FILL-SETTING.md`](../FILL-SETTING.md). Help fill routing, guardrails, memory, skills proxies, and `routing.json` if the user wants that now. Optional reference snippets: [`docs/examples/minimal-instance/README.md`](../docs/examples/minimal-instance/README.md).
 
 ### 5. Skills
 
@@ -58,7 +58,7 @@ Explain:
 
 ### 6. Agents
 
-Explain [`SUBAGENTS.md`](SUBAGENTS.md) and [`orchestrator/agents/README.md`](../orchestrator/agents/README.md).
+Explain [`SUBAGENTS.md`](SUBAGENTS.md) and sample contracts in [`docs/examples/minimal-instance/SUBAGENTS.sample.md`](../docs/examples/minimal-instance/SUBAGENTS.sample.md).
 
 A domain subagent is a prompt contract plus a parent skill. Gates stay in the parent. The template has no generic subagent skill.
 

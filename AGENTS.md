@@ -2,7 +2,7 @@
 
 This file points. The project instance lives in `setting/`. Generic operation lives in `orchestrator/`.
 
-On the first visit, list the root. Read [`setting/README.md`](setting/README.md) and the other files in `setting/`. Build the environment with `orchestrator/{agents,memory,rules,scripts,skills}`.
+On the first visit, list the root. Read [`setting/README.md`](setting/README.md) and the other files in `setting/`. Build the environment with `orchestrator/{memory,rules,scripts,skills}`.
 
 Start, tutorial, and languages: [`setting/INIT.md`](setting/INIT.md), [`setting/init.json`](setting/init.json), [`setting/TUTORIAL.md`](setting/TUTORIAL.md), [`setting/LANGUAGE.md`](setting/LANGUAGE.md), [`setting/language.json`](setting/language.json). If `"started": false`, follow INIT.md. Do not copy those rules here.
 
@@ -25,20 +25,18 @@ How to fill `setting/` in a fork: [`FILL-SETTING.md`](FILL-SETTING.md).
 | Generic memory and handoff | [`orchestrator/memory/`](orchestrator/memory/) |
 | Init and sync scripts | [`orchestrator/scripts/README.md`](orchestrator/scripts/README.md) |
 | Orchestrator rules | [`orchestrator/rules/`](orchestrator/rules/) |
-| Subagents | [`orchestrator/agents/`](orchestrator/agents/) |
+| Subagents | [`setting/SUBAGENTS.md`](setting/SUBAGENTS.md) |
 | Human README | [`README.md`](README.md) |
 
 Child repos have their own `AGENTS.md`. The concrete path is in `setting/ROUTING.md`.
 
 ## Host adapter
 
-The git clone does not ship a host adapter. Bootstrap generates only the current host.
+The git clone does not ship a host adapter. Bootstrap detects the current IDE/agent environment, applies that host's profile from [`orchestrator/hosts/registry.json`](orchestrator/hosts/registry.json), and writes [`setting/host.json`](setting/host.json) (adapter paths and `capabilities`).
 
-Cursor is the complete adapter: skills, rules, memory, harness, and hooks. Links point to `orchestrator/` and `setting/skills/`.
+Read [`orchestrator/hosts/README.md`](orchestrator/hosts/README.md). After bootstrap, use `host.json` — do not assume hooks or skill adapters exist until `capabilities` says so.
 
-Claude gets a stub and skill links. Gemini gets a stub. Trae gets a stub and a rule link. Those hosts are not equivalent to Cursor.
-
-If the host requires a stub (`CLAUDE.md`, `GEMINI.md`, `TRAE.md`, or equivalent), the stub only points to this file.
+Root stubs such as `CLAUDE.md` / `GEMINI.md` / `TRAE.md`, when generated, only point to this file.
 
 ## Generic guardrails
 
@@ -59,10 +57,7 @@ Smoke and tests:
 ```bash
 python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'
 python3 orchestrator/scripts/harness/smoke_routing.py
+python3 orchestrator/scripts/harness/validate_setting.py
 ```
 
-The smoke reads the generic fixture and [`setting/routing.json`](setting/routing.json).
-
-## Bootstrap
-
-CLI: `python3 orchestrator/scripts/bootstrap.py`. Wrappers: `bootstrap.sh` and `bootstrap.bat`. Reads `setting/`, detects IDE/AI, applies the adapter, writes `setting/host.json`.
+The smoke reads the generic fixture and [`setting/routing.json`](setting/routing.json). Bootstrap: `python3 orchestrator/scripts/bootstrap.py` (or `bootstrap.sh` / `bootstrap.bat`) — see [`orchestrator/scripts/README.md`](orchestrator/scripts/README.md).

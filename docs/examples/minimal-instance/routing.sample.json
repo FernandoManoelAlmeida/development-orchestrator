@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "description": "Example routing for minimal-instance samples. Align with repos.manifest.sample.json.",
+  "children": [
+    {
+      "id": "demo-api",
+      "path": "repos/demo-api",
+      "agents": "repos/demo-api/AGENTS.md",
+      "in_manifest": true
+    },
+    {
+      "id": "demo-web",
+      "path": "repos/demo-web",
+      "agents": "repos/demo-web/AGENTS.md",
+      "in_manifest": true
+    }
+  ],
+  "proxy_groups": [
+    {
+      "dir": "setting/skills/demo-api",
+      "canonical_hint": "repos/demo-api/skills"
+    }
+  ],
+  "hub_owned_repos": []
+}

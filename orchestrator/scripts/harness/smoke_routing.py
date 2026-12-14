@@ -9,6 +9,24 @@ import re
 import sys
 from pathlib import Path
 
+from _setting_io import hub_root_from_file, load_json as _load_json_file, manifest_repo_entries
+
+def _foreign_paths_from_registry(root: Path, active_ide: str) -> list[str]:
+    path = root / "orchestrator" / "hosts" / "registry.json"
+    if not path.is_file():
+        path = hub_root() / "orchestrator" / "hosts" / "registry.json"
+    if not path.is_file():
+        return []
+    reg = load_json(path)
+    hub = path.resolve().parents[2]
+    if str(hub) not in sys.path:
+        sys.path.insert(0, str(hub))
+    try:
+        from orchestrator.hosts.detect import foreign_adapter_paths
+    except ImportError:
+        return []
+    return foreign_adapter_paths(reg, active_ide)
+
 CANONICAL_LINK_RE = re.compile(
     r"\[`?(repos/[^\]`\s]+|/home/[^\]`\s]+|\.cursor/[^\]`\s]+)`?\]\(([^)]+)\)"
     r"|\[([^\]]+)\]\((repos/[^)]+)\)"
@@ -20,16 +38,14 @@ SKILL_PATH_RE = re.compile(
 
 
 def hub_root() -> Path:
-    here = Path(__file__).resolve()
-    for candidate in (here, *here.parents):
-        if (candidate / "AGENTS.md").is_file() and (candidate / "orchestrator").is_dir():
-            return candidate
-    return here.parents[3]
+    try:
+        return hub_root_from_file(Path(__file__))
+    except ValueError:
+        return Path(__file__).resolve().parents[3]
 
 
 def load_json(path: Path) -> dict:
-    with path.open(encoding="utf-8") as f:
-        return json.load(f)
+    return _load_json_file(path)
 
 
 def load_fixture(root: Path) -> dict:
@@ -72,7 +88,11 @@ def merge_routing(fixture: dict, instance: dict) -> dict:
 def load_manifest_ids(root: Path) -> set[str]:
     path = root / "setting/repos.manifest.json"
     data = load_json(path)
-    return {r["id"] for r in data.get("repos", [])}
+    return {
+        str(r.get("id") or "").strip()
+        for r in manifest_repo_entries(data)
+        if str(r.get("id") or "").strip()
+    }
 
 
 def _adapter_points_to(path: Path, target: Path) -> bool:
@@ -124,12 +144,7 @@ def check_host_adapter(root: Path, host: dict, errors: list[str], warnings: list
     for rel in host.get("adapter") or []:
         if not (root / rel).exists():
             errors.append(f"adapter {ide}: missing — {rel}")
-    unused = {
-        "cursor": ["CLAUDE.md", "GEMINI.md", "TRAE.md", ".claude", ".gemini", ".trae"],
-        "claude": ["GEMINI.md", "TRAE.md", ".cursor", ".gemini", ".trae"],
-        "gemini": ["CLAUDE.md", "TRAE.md", ".cursor", ".claude", ".trae"],
-        "trae": ["CLAUDE.md", "GEMINI.md", ".cursor", ".claude", ".gemini"],
-    }.get(ide, [])
+    unused = _foreign_paths_from_registry(root, ide)
     for rel in unused:
         path = root / rel
         if not path.exists() and not path.is_symlink():
@@ -351,7 +366,7 @@ def check_language(root: Path, errors: list[str], warnings: list[str]) -> None:
         )
     manifest = root / "setting" / "repos.manifest.json"
     if manifest.is_file():
-        for item in load_json(manifest).get("repos") or []:
+        for item in manifest_repo_entries(load_json(manifest)):
             rid = str(item.get("id") or "").strip()
             rel = str(item.get("path") or f"repos/{rid}").strip()
             if not rid:
@@ -392,6 +407,14 @@ def main() -> int:
         default=None,
         help="Hub root (default: detected from this file)",
     )
+    parser.add_argument(
+        "--overlay",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="FIXTURE.json",
+        help="Merge additional routing fixture JSON (repeatable)",
+    )
     args = parser.parse_args()
     root = (args.root or hub_root()).resolve()
 
@@ -403,6 +426,12 @@ def main() -> int:
         return 1
 
     fixture = merge_routing(load_fixture(root), load_instance_routing(root))
+    for overlay_path in args.overlay:
+        if overlay_path.is_file():
+            fixture = merge_routing(fixture, load_json(overlay_path))
+        else:
+            print(f"FAIL: overlay missing — {overlay_path}", file=sys.stderr)
+            return 1
     manifest_ids = load_manifest_ids(root)
 
     host = load_host(root, fixture)

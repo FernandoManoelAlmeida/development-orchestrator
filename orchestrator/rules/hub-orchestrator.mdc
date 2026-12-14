@@ -11,5 +11,5 @@ Generic index: [AGENTS.md](../../AGENTS.md). Instance: [setting/README.md](../..
 2. Do not mix conventions between instance areas. The list lives in `setting/GUARDRAILS.md`.
 3. Do not commit clones in `repos/` on the parent, except exceptions in `setting/`.
 4. New script in `orchestrator/scripts/` → AskQuestion (permanent / one-off / do not create). Init and sync CLIs → [`orchestrator/scripts/README.md`](../../orchestrator/scripts/README.md). Multi-repo sync → skill `sync-repos`. Resume/handoff → `orchestrator/memory/`. Task contracts → `setting/SUBAGENTS.md`.
-5. Harness: canonical hooks in `orchestrator/scripts/harness/`. The host adapter uses links. Smoke: `python3 orchestrator/scripts/harness/smoke_routing.py`. Tests: `python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'`.
+5. Harness: canonical hooks in `orchestrator/scripts/harness/`. The host adapter uses links. Smoke: `python3 orchestrator/scripts/harness/smoke_routing.py`. Validate: `python3 orchestrator/scripts/harness/validate_setting.py`. Tests: `python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'`.
 6. Template skills: `caveman` in chat; `ultracave` and `megacave` only with opt-in; `asd-ste100` in files; `no-ai-slop` if the request is slop. Chat uses `chat`. Hub files use `template`. A child repo uses `repos[id]`. Defaults: `en-US`.

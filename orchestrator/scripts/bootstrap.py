@@ -11,73 +11,21 @@ import sys
 from datetime import date
 from pathlib import Path
 
+_HUB_IMPORT = Path(__file__).resolve().parent.parent.parent
+if str(_HUB_IMPORT) not in sys.path:
+    sys.path.insert(0, str(_HUB_IMPORT))
+
+from orchestrator.hosts import (  # noqa: E402
+    apply_profile,
+    detect_host as registry_detect_host,
+    load_registry,
+    resolve_host_entry,
+    should_keep_empty_sandbox,
+)
+
 DEFAULT_LANG = "en-US"
 TUTORIAL_STATES = {"pending", "on", "skipped", "done"}
-
-HOSTS = {
-    "cursor": {
-        "keep": [".cursor"],
-        "remove": ["CLAUDE.md", "GEMINI.md", "TRAE.md", ".claude", ".gemini", ".trae"],
-        "stubs": [],
-        "hooks": [
-            ".cursor/hooks.json",
-            ".cursor/hooks/session_start.py",
-            ".cursor/hooks/before_shell.py",
-        ],
-    },
-    "claude": {
-        "keep": ["CLAUDE.md", ".claude"],
-        "remove": ["GEMINI.md", "TRAE.md", ".cursor", ".gemini", ".trae"],
-        "stubs": ["CLAUDE.md"],
-        "hooks": [],
-    },
-    "gemini": {
-        "keep": ["GEMINI.md", ".gemini"],
-        "remove": ["CLAUDE.md", "TRAE.md", ".cursor", ".claude", ".trae"],
-        "stubs": ["GEMINI.md"],
-        "hooks": [],
-    },
-    "trae": {
-        "keep": ["TRAE.md", ".trae"],
-        "remove": ["CLAUDE.md", "GEMINI.md", ".cursor", ".claude", ".gemini"],
-        "stubs": ["TRAE.md"],
-        "hooks": [],
-    },
-    "vscode": {
-        "keep": [],
-        "remove": [
-            "CLAUDE.md",
-            "GEMINI.md",
-            "TRAE.md",
-            ".cursor",
-            ".claude",
-            ".gemini",
-            ".trae",
-        ],
-        "stubs": [],
-        "hooks": [],
-    },
-    "unknown": {
-        "keep": [],
-        "remove": [],
-        "stubs": [],
-        "hooks": [],
-    },
-}
-
-CURSOR_HOOKS = {
-    "version": 1,
-    "hooks": {
-        "sessionStart": [{"command": "python3 .cursor/hooks/session_start.py"}],
-        "beforeShellExecution": [
-            {
-                "command": "python3 .cursor/hooks/before_shell.py",
-                "failClosed": True,
-            }
-        ],
-    },
-}
-
+SETTING_SCHEMA_VERSION = 1
 
 def hub_root() -> Path:
     here = Path(__file__).resolve()
@@ -93,6 +41,31 @@ def load_json(path: Path) -> dict:
     except (OSError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def manifest_repo_entries(data: dict) -> list[dict]:
+    repos = data.get("repos")
+    if isinstance(repos, list):
+        return [r for r in repos if isinstance(r, dict)]
+    return []
+
+
+def stamp_setting_schema(data: dict) -> dict:
+    out = dict(data)
+    if out.get("schemaVersion") is None:
+        out["schemaVersion"] = SETTING_SCHEMA_VERSION
+    else:
+        try:
+            ver = int(out["schemaVersion"])
+        except (TypeError, ValueError):
+            ver = SETTING_SCHEMA_VERSION
+            out["schemaVersion"] = ver
+        if ver > SETTING_SCHEMA_VERSION:
+            print(
+                "  Warning: schemaVersion "
+                f"{ver} newer than bootstrap supports ({SETTING_SCHEMA_VERSION})"
+            )
+    return out
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -142,12 +115,14 @@ def load_language(root: Path) -> dict:
 def save_language(root: Path, data: dict) -> None:
     write_json(
         root / "setting" / "language.json",
-        {
-            "chat": data["chat"],
-            "template": data["template"],
-            "asked": bool(data.get("asked")),
-            "repos": data.get("repos") or {},
-        },
+        stamp_setting_schema(
+            {
+                "chat": data["chat"],
+                "template": data["template"],
+                "asked": bool(data.get("asked")),
+                "repos": data.get("repos") or {},
+            }
+        ),
     )
 
 
@@ -187,7 +162,7 @@ def apply_language_flags(root: Path, args: argparse.Namespace) -> None:
     print_language(data)
     if not data.get("asked"):
         print("  Start languages wait until the user starts the template. Default: en-US.")
-        print("  Say Iniciar template, or the equivalent in your language.")
+        print("  Say Start template, or the equivalent in your language.")
 
 
 def apply_init(root: Path) -> None:
@@ -200,7 +175,7 @@ def apply_init(root: Path) -> None:
             tutorial = str(loaded.get("tutorial") or "pending").strip() or "pending"
             data["tutorial"] = tutorial if tutorial in TUTORIAL_STATES else "pending"
             data["first_repo"] = bool(loaded.get("first_repo"))
-    write_json(path, data)
+    write_json(path, stamp_setting_schema(data))
     print(
         "  init started="
         f"{str(data['started']).lower()} tutorial={data['tutorial']} "
@@ -210,185 +185,10 @@ def apply_init(root: Path) -> None:
         print("  Template init has not started. Tell the user how to start.")
 
 
-def detect_host() -> tuple[str, str]:
-    env = os.environ
-    if (
-        env.get("CURSOR_AGENT")
-        or env.get("CURSOR_WORKSPACE_LABEL")
-        or env.get("CURSOR_SANDBOX")
-        or "cursor" in env.get("CHROME_DESKTOP", "").lower()
-        or env.get("CURSOR_LAYOUT")
-    ):
-        return "cursor", "cursor-agent" if env.get("CURSOR_AGENT") else "cursor"
-    if env.get("CLAUDECODE") or env.get("CLAUDE_CODE") or env.get("CLAUDE_AGENT"):
-        return "claude", "claude"
-    if env.get("GEMINI_CLI") or env.get("GEMINI_CLI_HOME") or (
-        env.get("TERM_PROGRAM", "").lower() == "gemini"
-    ):
-        return "gemini", "gemini"
-    if env.get("TRAE") or "trae" in env.get("TERM_PROGRAM", "").lower():
-        return "trae", "trae"
-    if env.get("TERM_PROGRAM", "").lower() in {"vscode", "code"}:
-        return "vscode", env.get("TERM_PROGRAM", "vscode")
-    return "unknown", "unknown"
-
-
-def _windows_host() -> bool:
-    return os.name == "nt"
-
-
-def _link_or_junction(link: Path, target: Path, *, directory: bool) -> None:
-    rel = os.path.relpath(target, link.parent)
-    try:
-        link.symlink_to(rel, target_is_directory=directory)
-        return
-    except OSError:
-        if not _windows_host():
-            raise
-    if directory:
-        completed = subprocess.run(
-            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if completed.returncode == 0 and (link.exists() or link.is_symlink()):
-            return
-        raise OSError(completed.stderr or completed.stdout or "junction failed")
-    shutil.copy2(target, link)
-
-
-def ensure_dir_link(link: Path, target: Path) -> None:
-    if link.is_symlink() and link.resolve() == target.resolve():
-        return
-    if link.exists() and not link.is_symlink() and link.is_dir() and link.resolve() == target.resolve():
-        return
-    if link.is_symlink() or link.is_file():
-        link.unlink()
-    elif link.is_dir():
-        shutil.rmtree(link)
-    _link_or_junction(link, target, directory=True)
-
-
-def ensure_file_link(link: Path, target: Path) -> None:
-    if link.is_symlink() and link.resolve() == target.resolve():
-        return
-    if (
-        _windows_host()
-        and link.is_file()
-        and not link.is_symlink()
-        and link.read_bytes() == target.read_bytes()
-    ):
-        return
-    if link.is_symlink() or link.is_file():
-        link.unlink()
-    elif link.is_dir():
-        shutil.rmtree(link)
-    link.parent.mkdir(parents=True, exist_ok=True)
-    _link_or_junction(link, target, directory=False)
-
-
-def ensure_skill_adapter(adapter: Path, root: Path) -> None:
-    if adapter.is_symlink() or adapter.is_file():
-        adapter.unlink()
-    adapter.mkdir(parents=True, exist_ok=True)
-    wanted: dict[str, Path] = {}
-    hub_skills = root / "orchestrator" / "skills"
-    instance_skills = root / "setting" / "skills"
-    if hub_skills.is_dir():
-        for item in hub_skills.iterdir():
-            if item.name.startswith("."):
-                continue
-            wanted[item.name] = item
-    if instance_skills.is_dir():
-        for item in instance_skills.iterdir():
-            if item.name.startswith(".") or item.name == "README.md":
-                continue
-            if item.name in wanted:
-                continue
-            wanted[item.name] = item
-    for child in list(adapter.iterdir()):
-        if child.name not in wanted:
-            if child.is_symlink() or child.is_file():
-                child.unlink()
-            elif child.is_dir():
-                shutil.rmtree(child)
-    for name, target in wanted.items():
-        dst = adapter / name
-        if target.is_dir():
-            ensure_dir_link(dst, target)
-        else:
-            ensure_file_link(dst, target)
-
-
-def write_rule_ref(adapter_rules: Path, canonical: Path, filename: str) -> None:
-    if adapter_rules.is_symlink() or adapter_rules.is_file():
-        adapter_rules.unlink()
-    adapter_rules.mkdir(parents=True, exist_ok=True)
-    dst = adapter_rules / filename
-    if dst.is_symlink() or dst.exists():
-        if dst.is_symlink() and dst.resolve() == canonical.resolve():
-            return
-        if dst.is_dir() and not dst.is_symlink():
-            shutil.rmtree(dst)
-        else:
-            dst.unlink()
-    _link_or_junction(dst, canonical, directory=False)
-
-
-def write_cursor_hooks(hooks_json: Path) -> None:
-    payload = json.dumps(CURSOR_HOOKS, indent=2, ensure_ascii=False) + "\n"
-    if hooks_json.is_file() and hooks_json.read_text(encoding="utf-8") == payload:
-        return
-    hooks_json.write_text(payload, encoding="utf-8")
-
-
-def ensure_cursor(root: Path) -> None:
-    cursor = root / ".cursor"
-    cursor.mkdir(exist_ok=True)
-    harness = root / "orchestrator" / "scripts" / "harness"
-    ensure_dir_link(cursor / "memory", root / "orchestrator" / "memory")
-    ensure_dir_link(cursor / "harness", harness)
-    ensure_skill_adapter(cursor / "skills", root)
-    write_rule_ref(
-        cursor / "rules",
-        root / "orchestrator" / "rules" / "hub-orchestrator.mdc",
-        "hub-orchestrator.mdc",
-    )
-    hooks_dir = cursor / "hooks"
-    if hooks_dir.is_symlink():
-        hooks_dir.unlink()
-    hooks_dir.mkdir(exist_ok=True)
-    ensure_file_link(hooks_dir / "session_start.py", harness / "session_start.py")
-    ensure_file_link(hooks_dir / "before_shell.py", harness / "before_shell.py")
-    write_cursor_hooks(cursor / "hooks.json")
-
-
-def ensure_stub(path: Path, body: str) -> None:
-    if path.is_file() and path.read_text(encoding="utf-8") == body:
-        return
-    path.write_text(body, encoding="utf-8")
-
-
-def _dir_empty(path: Path) -> bool:
-    if path.is_symlink() or not path.is_dir():
-        return False
-    try:
-        next(path.iterdir())
-    except StopIteration:
-        return True
-    except OSError:
-        return False
-    return False
-
-
 def keep_empty_cursor_sandbox_dir(ide: str, rel: str, path: Path) -> bool:
-    """Cursor Linux sandbox creates empty .claude when the folder is missing.
-
-    Deleting that empty folder makes the next sandboxed command recreate it.
-    Leave the empty leftover. Remove .claude only when it has Claude adapter files.
-    """
-    return ide == "cursor" and rel == ".claude" and _dir_empty(path)
+    registry = load_registry()
+    entry = resolve_host_entry(registry, ide)
+    return should_keep_empty_sandbox(entry, rel, path)
 
 
 def remove_path(path: Path) -> bool:
@@ -406,39 +206,18 @@ def remove_path(path: Path) -> bool:
 
 
 def apply_host(root: Path) -> None:
-    ide, ai = detect_host()
-    spec = HOSTS.get(ide, HOSTS["unknown"])
+    registry = load_registry()
+    ide, ai = registry_detect_host(registry)
+    entry = resolve_host_entry(registry, ide)
     print(f"  IDE: {ide}")
     print(f"  AI:  {ai}")
 
-    if ide == "cursor":
-        ensure_cursor(root)
-    elif ide == "claude":
-        ensure_stub(root / "CLAUDE.md", "@AGENTS.md\n")
-        claude = root / ".claude"
-        claude.mkdir(exist_ok=True)
-        ensure_skill_adapter(claude / "skills", root)
-    elif ide == "gemini":
-        ensure_stub(
-            root / "GEMINI.md",
-            "# Project instructions\n\nRead and follow the file [AGENTS.md](./AGENTS.md) at the root of this repository.\n\nDo not duplicate rules here. AGENTS.md is the single source.\n",
-        )
-        (root / ".gemini").mkdir(exist_ok=True)
-    elif ide == "trae":
-        ensure_stub(
-            root / "TRAE.md",
-            "# Project instructions — Trae AI\n\nRead and follow the file [AGENTS.md](./AGENTS.md) at the root of this repository.\n\nDo not duplicate rules here. AGENTS.md is the single source.\n",
-        )
-        write_rule_ref(
-            root / ".trae" / "rules",
-            root / "orchestrator" / "rules" / "hub-orchestrator.mdc",
-            "hub-orchestrator.md",
-        )
+    apply_profile(root, entry, registry)
 
     removed: list[str] = []
     kept_sandbox: list[str] = []
     if ide != "unknown":
-        for rel in spec["remove"]:
+        for rel in entry.get("remove") or []:
             path = root / rel
             if not (path.exists() or path.is_symlink()):
                 continue
@@ -448,32 +227,32 @@ def apply_host(root: Path) -> None:
             if remove_path(path):
                 removed.append(rel)
 
+    capabilities = entry.get("capabilities")
+    if not isinstance(capabilities, dict):
+        capabilities = {}
     host = {
         "ide": ide,
         "ai": ai,
-        "adapter": spec["keep"],
-        "stubs": spec["stubs"],
-        "hooks": spec["hooks"],
-        "skill_refs": {
-            "cursor": ".cursor/skills",
-            "claude": ".claude/skills",
-        }.get(ide, ""),
-        "rule_refs": {
-            "cursor": ".cursor/rules/hub-orchestrator.mdc",
-            "trae": ".trae/rules/hub-orchestrator.md",
-        }.get(ide, ""),
+        "profile": str(entry.get("profile") or ""),
+        "adapter": list(entry.get("keep") or []),
+        "stubs": list(entry.get("stubs") or []),
+        "hooks": list(entry.get("hooks") or []),
+        "skill_refs": str(entry.get("skill_refs") or ""),
+        "rule_refs": str(entry.get("rule_refs") or ""),
+        "capabilities": capabilities,
         "removed": removed,
         "updated": date.today().isoformat(),
     }
     write_json(root / "setting" / "host.json", host)
-    print(f"  Adapter: {', '.join(spec['keep']) or 'none (uses AGENTS.md)'}")
+    keep = entry.get("keep") or []
+    print(f"  Adapter: {', '.join(keep) or 'none (uses AGENTS.md)'}")
     if removed:
         print("  Removed (not used in this environment): " + ", ".join(removed))
     if kept_sandbox:
         print(
             "  Left empty "
             + ", ".join(kept_sandbox)
-            + " (Cursor sandbox mount point, not a Claude adapter)."
+            + " (empty path kept per host registry sandbox_keep_empty)."
         )
     if ide == "unknown":
         print("  Uncertain host: adapters not removed. Run bootstrap inside the IDE/AI.")
@@ -635,11 +414,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         metavar="ID=CODE",
         help="Store the writing language of repository ID (repeatable)",
     )
+    parser.add_argument(
+        "--print-detected-host",
+        action="store_true",
+        help="Print detected host id and exit (diagnostics)",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.print_detected_host:
+        registry = load_registry()
+        host_id, _ai = registry_detect_host(registry)
+        print(host_id)
+        return 0
     root = hub_root()
     setting_readme = root / "setting" / "README.md"
     manifest_path = root / "setting" / "repos.manifest.json"
@@ -666,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     manifest = load_json(manifest_path)
-    repos = [r for r in (manifest.get("repos") or []) if isinstance(r, dict)]
+    repos = manifest_repo_entries(manifest)
     found_only = False
     status = 0
     for repo in repos:

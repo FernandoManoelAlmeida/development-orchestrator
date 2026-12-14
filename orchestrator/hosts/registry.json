@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "stub_bodies": {
+    "agents_at": "@AGENTS.md\n",
+    "agents_markdown": "# Project instructions\n\nRead and follow the file [AGENTS.md](./AGENTS.md) at the root of this repository.\n\nDo not duplicate rules here. AGENTS.md is the single source.\n",
+    "trae_markdown": "# Project instructions — Trae AI\n\nRead and follow the file [AGENTS.md](./AGENTS.md) at the root of this repository.\n\nDo not duplicate rules here. AGENTS.md is the single source.\n"
+  },
+  "profiles": {
+    "linked_full": {
+      "memory_relpath": "orchestrator/memory",
+      "harness_relpath": "orchestrator/scripts/harness",
+      "skills_adapter": true,
+      "rules_canonical": "orchestrator/rules/hub-orchestrator.mdc",
+      "rules_adapter_name": "hub-orchestrator.mdc",
+      "hooks_template": "hooks/linked_full.json",
+      "hook_scripts": ["session_start.py", "before_shell.py"]
+    },
+    "stub_skills": {
+      "skills_adapter": true
+    },
+    "stub_rules": {
+      "rules_canonical": "orchestrator/rules/hub-orchestrator.mdc",
+      "rules_adapter_name": "hub-orchestrator.md"
+    },
+    "stub_only": {},
+    "index_only": {}
+  },
+  "hosts": [
+    {
+      "id": "cursor",
+      "priority": 100,
+      "detect": {
+        "env_any": [
+          "CURSOR_AGENT",
+          "CURSOR_WORKSPACE_LABEL",
+          "CURSOR_SANDBOX",
+          "CURSOR_LAYOUT"
+        ],
+        "env_chrome_desktop_contains": "cursor"
+      },
+      "ai_if_env": {"env": "CURSOR_AGENT", "then": "cursor-agent", "else": "cursor"},
+      "profile": "linked_full",
+      "adapter_dir": ".cursor",
+      "keep": [".cursor"],
+      "remove": ["CLAUDE.md", "GEMINI.md", "TRAE.md", ".claude", ".gemini", ".trae"],
+      "stubs": [],
+      "hooks": [
+        ".cursor/hooks.json",
+        ".cursor/hooks/session_start.py",
+        ".cursor/hooks/before_shell.py"
+      ],
+      "skill_refs": ".cursor/skills",
+      "rule_refs": ".cursor/rules/hub-orchestrator.mdc",
+      "sandbox_keep_empty": [".claude"],
+      "capabilities": {
+        "project_index": true,
+        "rules_link": true,
+        "skills_adapter": true,
+        "memory_link": true,
+        "harness_link": true,
+        "session_hook": true,
+        "shell_hook": true
+      }
+    },
+    {
+      "id": "claude",
+      "priority": 90,
+      "detect": {
+        "env_any": ["CLAUDECODE", "CLAUDE_CODE", "CLAUDE_AGENT"]
+      },
+      "ai_default": "claude",
+      "profile": "stub_skills",
+      "adapter_dir": ".claude",
+      "keep": ["CLAUDE.md", ".claude"],
+      "remove": ["GEMINI.md", "TRAE.md", ".cursor", ".gemini", ".trae"],
+      "stubs": ["CLAUDE.md"],
+      "stub_body_ref": "agents_at",
+      "hooks": [],
+      "skill_refs": ".claude/skills",
+      "rule_refs": "",
+      "capabilities": {
+        "project_index": true,
+        "rules_link": false,
+        "skills_adapter": true,
+        "memory_link": false,
+        "harness_link": false,
+        "session_hook": false,
+        "shell_hook": false
+      }
+    },
+    {
+      "id": "gemini",
+      "priority": 80,
+      "detect": {
+        "env_any": ["GEMINI_CLI", "GEMINI_CLI_HOME"],
+        "env_term_program": "gemini"
+      },
+      "ai_default": "gemini",
+      "profile": "stub_only",
+      "adapter_dir": ".gemini",
+      "keep": ["GEMINI.md", ".gemini"],
+      "remove": ["CLAUDE.md", "TRAE.md", ".cursor", ".claude", ".trae"],
+      "stubs": ["GEMINI.md"],
+      "stub_body_ref": "agents_markdown",
+      "hooks": [],
+      "skill_refs": "",
+      "rule_refs": "",
+      "capabilities": {
+        "project_index": true,
+        "rules_link": false,
+        "skills_adapter": false,
+        "memory_link": false,
+        "harness_link": false,
+        "session_hook": false,
+        "shell_hook": false
+      }
+    },
+    {
+      "id": "trae",
+      "priority": 70,
+      "detect": {
+        "env_any": ["TRAE"],
+        "env_term_program_contains": "trae"
+      },
+      "ai_default": "trae",
+      "profile": "stub_rules",
+      "adapter_dir": ".trae",
+      "keep": ["TRAE.md", ".trae"],
+      "remove": ["CLAUDE.md", "GEMINI.md", ".cursor", ".claude", ".gemini"],
+      "stubs": ["TRAE.md"],
+      "stub_body_ref": "trae_markdown",
+      "hooks": [],
+      "skill_refs": "",
+      "rule_refs": ".trae/rules/hub-orchestrator.md",
+      "capabilities": {
+        "project_index": true,
+        "rules_link": true,
+        "skills_adapter": false,
+        "memory_link": false,
+        "harness_link": false,
+        "session_hook": false,
+        "shell_hook": false
+      }
+    },
+    {
+      "id": "vscode",
+      "priority": 10,
+      "detect": {
+        "env_term_program_in": ["vscode", "code"]
+      },
+      "ai_from_term_program": true,
+      "profile": "index_only",
+      "adapter_dir": "",
+      "keep": [],
+      "remove": [
+        "CLAUDE.md",
+        "GEMINI.md",
+        "TRAE.md",
+        ".cursor",
+        ".claude",
+        ".gemini",
+        ".trae"
+      ],
+      "stubs": [],
+      "hooks": [],
+      "skill_refs": "",
+      "rule_refs": "",
+      "capabilities": {
+        "project_index": true,
+        "rules_link": false,
+        "skills_adapter": false,
+        "memory_link": false,
+        "harness_link": false,
+        "session_hook": false,
+        "shell_hook": false
+      }
+    },
+    {
+      "id": "unknown",
+      "priority": 0,
+      "detect": {},
+      "ai_default": "unknown",
+      "profile": "index_only",
+      "adapter_dir": "",
+      "keep": [],
+      "remove": [],
+      "stubs": [],
+      "hooks": [],
+      "skill_refs": "",
+      "rule_refs": "",
+      "capabilities": {
+        "project_index": true,
+        "rules_link": false,
+        "skills_adapter": false,
+        "memory_link": false,
+        "harness_link": false,
+        "session_hook": false,
+        "shell_hook": false
+      }
+    }
+  ]
+}

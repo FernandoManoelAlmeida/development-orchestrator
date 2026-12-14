@@ -6,7 +6,7 @@ Init, harness, and multi-repo sync scripts. Content CLIs enter later if the proj
 
 The CLI lives in this folder. Canonical implementation: [`bootstrap.py`](bootstrap.py). Wrappers: [`bootstrap.sh`](bootstrap.sh) and [`bootstrap.bat`](bootstrap.bat). Bootstrap information, flags, and directions: [`setting/README.md`](../../setting/README.md). Catalog: [`setting/repos.manifest.json`](../../setting/repos.manifest.json).
 
-The CLI first reads `setting/README.md`. Then it detects the IDE and the AI, creates only that host's adapter with links to `orchestrator/` and `setting/skills/`, and writes `setting/host.json`. The clone does not ship a host adapter. The first bootstrap creates it. The AI finds those links in the paths the host already loads. On Cursor, bootstrap leaves an empty `.claude` folder. The Linux sandbox of Cursor recreates that empty folder when bootstrap deletes it.
+The CLI first reads `setting/README.md`. Then it detects the IDE and the AI, creates only that host's adapter with links to `orchestrator/` and `setting/skills/`, and writes `setting/host.json`. The clone does not ship a host adapter. The first bootstrap creates it. The AI finds those links in the paths the host already loads. Bootstrap may leave empty folders listed in `sandbox_keep_empty` per the host registry when the environment recreates them.
 
 ```bash
 python3 orchestrator/scripts/bootstrap.py

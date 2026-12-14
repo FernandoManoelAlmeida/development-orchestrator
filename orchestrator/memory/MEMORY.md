@@ -1,5 +1,19 @@
 # Memory — generic hub map
 
+Hub working memory for agents. It lives in hub files. Do not use agent stores as the source.
+
+| File | Role |
+|------|------|
+| [`MEMORY.md`](MEMORY.md) | Generic map: hub wing, ritual, doors |
+| [`setting/MEMORY.md`](../../setting/MEMORY.md) | Wings and landmarks of this instance |
+| [`HANDOFF.md`](HANDOFF.md) | Live state between chats (room, hot files, next step) |
+| [`HANDOFF.template.md`](HANDOFF.template.md) | Permanent template. Do not delete. |
+
+- [`AGENTS.md`](../../AGENTS.md) — generic index.
+- [`setting/ROUTING.md`](../../setting/ROUTING.md) — where to go.
+- `MEMORY.md` and `setting/MEMORY.md` — what lives in each room and how to enter/leave.
+- `HANDOFF.md` — where the session stopped.
+
 Atrium: [`AGENTS.md`](../../AGENTS.md). Instance: [`setting/README.md`](../../setting/README.md). Language: [`setting/LANGUAGE.md`](../../setting/LANGUAGE.md). Instance wings: [`setting/MEMORY.md`](../../setting/MEMORY.md).
 
 Ritual and handoff: this folder. Live state: [`HANDOFF.md`](HANDOFF.md). Single handoff source = hub.

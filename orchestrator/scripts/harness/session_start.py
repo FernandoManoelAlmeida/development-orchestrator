@@ -12,7 +12,7 @@ Install: first read setting/README.md and the other files in setting/. Then buil
 Generic index: AGENTS.md. Instance routing: setting/ROUTING.md. Instance guardrails: setting/GUARDRAILS.md.
 cwd = hub root.
 Init: setting/INIT.md and setting/init.json. Languages: setting/LANGUAGE.md and setting/language.json. Do not copy those rules here.
-The clone has no host adapter until bootstrap runs. Cursor adapter is complete. Other hosts are partial. See AGENTS.md.
+The clone has no host adapter until bootstrap runs. After bootstrap, read setting/host.json (profile, adapter, capabilities). See orchestrator/hosts/README.md.
 Init scripts: python3 orchestrator/scripts/bootstrap.py. Harness: orchestrator/scripts/harness/. Multi-repo sync: orchestrator/scripts/sync_repos + skill sync-repos. New permanent script → AskQuestion before writing.
 Generic memory: orchestrator/memory/MEMORY.md. Instance wings: setting/MEMORY.md. Handoff: orchestrator/memory/HANDOFF.md.
 Skills catalog: orchestrator/skills/README.md. Task contracts: setting/SUBAGENTS.md.
@@ -84,7 +84,7 @@ def _init_blurb() -> str:
             return (
                 "Init: setting/init.json missing. "
                 "Tell the user how to start the template. Offer tutorial or skip. "
-                "Trigger: Iniciar template, or an equivalent in any language."
+                "Trigger: Start template, or an equivalent in any language."
             )
         data = json.loads(path.read_text(encoding="utf-8"))
         started = bool(data.get("started"))
@@ -95,7 +95,7 @@ def _init_blurb() -> str:
                 f"Init: started=false; tutorial={tutorial}; first_repo={str(first_repo).lower()}. "
                 "Tell the user how to start the template. Offer start with the tutorial or skip the tutorial. "
                 "Skip still runs required configuration. "
-                "Start-with-tutorial trigger: Iniciar template, or an equivalent in any language. "
+                "Start-with-tutorial trigger: Start template, or an equivalent in any language. "
                 "Do not run the tutorial until that start."
             )
         return (
@@ -154,7 +154,17 @@ def _ensure_host() -> str:
             host = json.loads(host_path.read_text(encoding="utf-8"))
             ide = host.get("ide", "unknown")
             ai = host.get("ai", "unknown")
-            return f"Current host: IDE={ide}; AI={ai}. Adapter in setting/host.json."
+            profile = host.get("profile", "")
+            caps = host.get("capabilities")
+            caps_txt = ""
+            if isinstance(caps, dict):
+                enabled = sorted(k for k, v in caps.items() if v)
+                caps_txt = f" capabilities={','.join(enabled) or 'none'}"
+            prof_txt = f" profile={profile}" if profile else ""
+            return (
+                f"Current host: IDE={ide}; AI={ai};{prof_txt}{caps_txt}. "
+                "Details: setting/host.json and orchestrator/hosts/README.md."
+            )
         return "Host: setting/host.json missing after bootstrap --host-only."
     except Exception:
         return "Host: detection failed (fail-open). Run python3 orchestrator/scripts/bootstrap.py --host-only."

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "repos": [
+    {
+      "id": "demo-api",
+      "url": "https://github.com/example/demo-api.git",
+      "path": "repos/demo-api",
+      "description": "Example HTTP API (fictitious URL — replace before clone)"
+    },
+    {
+      "id": "demo-web",
+      "url": "https://github.com/example/demo-web.git",
+      "path": "repos/demo-web",
+      "description": "Example web client (fictitious URL — replace before clone)"
+    }
+  ]
+}

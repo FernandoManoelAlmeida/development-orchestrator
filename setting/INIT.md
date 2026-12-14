@@ -23,7 +23,7 @@ If the user starts with the tutorial, run [`TUTORIAL.md`](TUTORIAL.md).
 
 ## Chat trigger
 
-The most likely phrase is `Iniciar template` or an equivalent in the user's language. The AI evaluates the phrase. Any request that clearly means start the template counts.
+The most likely phrase is `Start template` or an equivalent in the user's language. The AI evaluates the phrase. Any request that clearly means start the template counts.
 
 That phrase starts the template with the tutorial.
 
