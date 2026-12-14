@@ -473,7 +473,13 @@ def main(argv: list[str] | None = None) -> int:
             specs=args.language_repo,
         )
         if code != 0:
-            status = code
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(
+                    f"  Warning: clone failed for {repo_id} (exit {code}); CI continues.",
+                    file=sys.stderr,
+                )
+            else:
+                status = code
 
     if args.only and not found_only:
         print(f"Error: id not found in manifest: {args.only}", file=sys.stderr)

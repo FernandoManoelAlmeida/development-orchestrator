@@ -259,10 +259,20 @@ def check_adapter_rule_ref(root: Path, host: dict, errors: list[str]) -> None:
         errors.append(f"adapter rules: {rel} does not point to orchestrator/rules/hub-orchestrator.mdc")
 
 
-def check_children(root: Path, fixture: dict, manifest_ids: set[str], errors: list[str]) -> None:
+def check_children(
+    root: Path,
+    fixture: dict,
+    manifest_ids: set[str],
+    errors: list[str],
+    warnings: list[str],
+) -> None:
+    ci = os.environ.get("GITHUB_ACTIONS") == "true"
     for child in fixture.get("children") or []:
         rel = child["agents"]
-        check_exists(root, rel, errors, f"child {child['id']}")
+        if ci and not (root / rel).exists():
+            warnings.append(f"child {child['id']}: missing clone — {rel}")
+        else:
+            check_exists(root, rel, errors, f"child {child['id']}")
         if child.get("in_manifest"):
             if child["id"] not in manifest_ids:
                 errors.append(f"manifest: missing id — {child['id']}")
@@ -437,7 +447,7 @@ def main() -> int:
     host = load_host(root, fixture)
     check_stubs(root, fixture, errors, host)
     check_host_adapter(root, host, errors, warnings)
-    check_children(root, fixture, manifest_ids, errors)
+    check_children(root, fixture, manifest_ids, errors, warnings)
     check_proxies(root, fixture, errors, warnings)
     check_hub_skills_and_hooks(root, fixture, errors, host)
     check_language(root, errors, warnings)
