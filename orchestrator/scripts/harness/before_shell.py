@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""beforeShellExecution — ask on force-push; deny hub commits of child clones."""
+"""beforeShellExecution — ask on force-push; deny hub commits of child clones.
+
+Internal hook errors deny the command. The process exits 2 so Cursor failClosed
+also blocks a crash that never prints JSON.
+"""
 from __future__ import annotations
 
 import json
@@ -292,20 +296,49 @@ def evaluate(command: str, cwd: str) -> dict:
     return _allow()
 
 
+def _fail_closed(user: str, agent: str) -> int:
+    sys.stdout.write(json.dumps(_deny(user, agent), ensure_ascii=False))
+    return 2
+
+
 def main() -> int:
     try:
         raw = sys.stdin.read()
-        data = json.loads(raw) if raw.strip() else {}
+    except OSError as exc:
+        return _fail_closed(
+            "Hub shell hook failed to read input. Command blocked.",
+            f"Hook before_shell: stdin read failed (fail-closed): {exc}",
+        )
+
+    if not raw.strip():
+        return _fail_closed(
+            "Hub shell hook received empty input. Command blocked.",
+            "Hook before_shell: empty stdin (fail-closed); deny.",
+        )
+
+    try:
+        data = json.loads(raw)
     except json.JSONDecodeError:
-        sys.stdout.write(json.dumps(_allow("Hook before_shell: invalid stdin JSON; allow.")))
-        return 0
+        return _fail_closed(
+            "Hub shell hook received invalid JSON. Command blocked.",
+            "Hook before_shell: invalid stdin JSON (fail-closed); deny.",
+        )
+
+    if not isinstance(data, dict):
+        return _fail_closed(
+            "Hub shell hook received a non-object JSON payload. Command blocked.",
+            "Hook before_shell: stdin JSON is not an object (fail-closed); deny.",
+        )
 
     command = data.get("command") or ""
     cwd = data.get("cwd") or os.getcwd()
     try:
         result = evaluate(command, cwd)
-    except Exception as exc:  # noqa: BLE001 — fail-open
-        result = _allow(f"Hook before_shell failed (fail-open): {exc}")
+    except Exception as exc:  # noqa: BLE001 — fail-closed
+        return _fail_closed(
+            "Hub shell hook failed. Command blocked.",
+            f"Hook before_shell failed (fail-closed): {exc}",
+        )
 
     sys.stdout.write(json.dumps(result, ensure_ascii=False))
     return 0

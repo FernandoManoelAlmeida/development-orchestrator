@@ -20,7 +20,7 @@ Exit `0` = OK. Exit `1` = error (broken proxy, missing AGENTS, adapter without l
 
 On Linux, Cursor creates an empty `.claude` folder when a sandboxed command runs and that folder is missing. Bootstrap on Cursor leaves that empty folder. The empty folder can appear in the explorer. Git ignores it. Smoke warns. A `.claude` folder with files still fails.
 
-`before_shell.py` asks before `git push --force`, `-f`, `--force-with-lease`, and a `+` refspec. Force push runs only if the user allows it. The hook also matches `git.exe`, a path such as `/usr/bin/git`, and the prefixes `command` and `builtin`. The hook does not parse `python3 -c` or other interpreters. Cursor runs this hook with `failClosed: true`. If the hook process crashes, Cursor denies the command.
+`before_shell.py` asks before `git push --force`, `-f`, `--force-with-lease`, and a `+` refspec. Force push runs only if the user allows it. The hook also matches `git.exe`, a path such as `/usr/bin/git`, and the prefixes `command` and `builtin`. The hook does not parse `python3 -c` or other interpreters. Cursor runs this hook with `failClosed: true`. If the hook process crashes, times out, or prints no JSON, Cursor denies the command. If stdin JSON is invalid, empty, or not an object, or if `evaluate` raises, the hook itself returns `deny` and exits `2`. `session_start.py` stays fail-open. That hook only injects context.
 
 The clone has no host adapter. Run `python3 orchestrator/scripts/bootstrap.py --host-only` before smoke if `setting/host.json` is missing.
 

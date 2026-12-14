@@ -2,10 +2,12 @@
 """Tests for before_shell force-push and clone-path policy."""
 from __future__ import annotations
 
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import before_shell
 
@@ -121,6 +123,45 @@ class ClonePathTests(unittest.TestCase):
             root = _hub(Path(raw), [])
             result = before_shell.evaluate("git add setting/README.md", str(root))
             self.assertEqual(result["permission"], "allow")
+
+
+class FailClosedTests(unittest.TestCase):
+    def _run_main(self, stdin: str) -> tuple[int, dict]:
+        stdout = io.StringIO()
+        with patch("sys.stdin", io.StringIO(stdin)), patch("sys.stdout", stdout):
+            code = before_shell.main()
+        payload = json.loads(stdout.getvalue())
+        return code, payload
+
+    def test_invalid_json_denies_and_exits_2(self) -> None:
+        code, payload = self._run_main("{not json")
+        self.assertEqual(code, 2)
+        self.assertEqual(payload["permission"], "deny")
+
+    def test_empty_stdin_denies_and_exits_2(self) -> None:
+        code, payload = self._run_main("")
+        self.assertEqual(code, 2)
+        self.assertEqual(payload["permission"], "deny")
+
+    def test_non_object_json_denies_and_exits_2(self) -> None:
+        code, payload = self._run_main("[]")
+        self.assertEqual(code, 2)
+        self.assertEqual(payload["permission"], "deny")
+
+    def test_evaluate_error_denies_and_exits_2(self) -> None:
+        with patch.object(before_shell, "evaluate", side_effect=RuntimeError("boom")):
+            code, payload = self._run_main(
+                json.dumps({"command": "echo ok", "cwd": "/tmp"})
+            )
+        self.assertEqual(code, 2)
+        self.assertEqual(payload["permission"], "deny")
+
+    def test_normal_command_allows_and_exits_0(self) -> None:
+        code, payload = self._run_main(
+            json.dumps({"command": "git push origin master", "cwd": "/tmp"})
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["permission"], "allow")
 
 
 if __name__ == "__main__":
