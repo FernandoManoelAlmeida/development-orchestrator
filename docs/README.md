@@ -33,6 +33,43 @@ After you fill `setting/`:
 python3 orchestrator/scripts/harness/validate_setting.py --instance
 ```
 
+## CI for a filled instance
+
+The template ships a **minimal** [`.github/workflows/harness.yml`](../.github/workflows/harness.yml): bootstrap `--host-only`, unit tests, smoke, and `validate_setting` in template mode. That matches an empty skeleton (`setting/routing.json` without manifest children).
+
+When your fork lists clones in `setting/repos.manifest.json` and children in `setting/routing.json`, GitHub Actions only checks out the hub. Child paths under `repos/` are gitignored, so smoke would miss `repos/<id>/AGENTS.md` unless you adapt the workflow.
+
+**Engine behavior (already in `orchestrator/`):** on `GITHUB_ACTIONS`, bootstrap logs clone failures but does not fail the job; smoke **warns** (instead of failing) when a child's `AGENTS.md` path is missing.
+
+**Recommended fork changes** to [`.github/workflows/harness.yml`](../.github/workflows/harness.yml):
+
+```yaml
+permissions:
+  contents: read
+
+# …
+      - name: Bootstrap adapter and clone manifest children
+        env:
+          CURSOR_AGENT: "1"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+          python3 orchestrator/scripts/bootstrap.py --skip-pull
+# …
+      - name: Validate setting (instance)
+        run: python3 orchestrator/scripts/harness/validate_setting.py --instance
+```
+
+Notes:
+
+- `git config --global` runs on the CI runner only; it does not modify this repository's `.git/config`.
+- `GITHUB_TOKEN` can clone **private** repositories owned by the same GitHub account as the hub, when `contents: read` is allowed.
+- Pull requests from **forks** may not have access to private children; expect warnings or skipped clones unless you add a PAT or make those repos public.
+- Keep the fill guide filename (`FILL-SETTING.md` or a localized name such as `PREENCHER-SETTING.md`); integration tests accept either.
+- Reference implementation: the [ttrpg](https://github.com/FernandoManoelAlmeida/ttrpg) hub instance.
+
+Do not replace the template workflow in the upstream template repo unless you intentionally turn this fork into a documented golden instance.
+
 ## Hosts and capabilities
 
 Bootstrap detects the environment and writes [`setting/host.json`](../setting/host.json). See [`orchestrator/hosts/README.md`](../orchestrator/hosts/README.md).

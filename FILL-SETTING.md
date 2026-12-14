@@ -83,6 +83,10 @@ python3 orchestrator/scripts/harness/validate_setting.py --instance
 
 The clone does not ship a host adapter. Bootstrap reads `setting/README.md`, detects the IDE and the AI, creates adapter links to `orchestrator/` and `setting/skills/`, writes `setting/host.json`, and clones children from the manifest. Git ignores the generated adapter.
 
+## CI (GitHub Actions)
+
+The default workflow validates the **skeleton** hub only (`bootstrap --host-only`, smoke without clones). After this instance has a non-empty manifest and `routing.json` children, extend `.github/workflows/harness.yml` so CI can clone children and run `validate_setting.py --instance`. Full steps, token setup, and limitations: [docs/README.md — CI for a filled instance](docs/README.md#ci-for-a-filled-instance).
+
 ## Minimum checklist
 
 - [ ] `setting/init.json` has `"started": true` after the user started the template
@@ -96,3 +100,4 @@ The clone does not ship a host adapter. Bootstrap reads `setting/README.md`, det
 - [ ] `setting/skills/` points to canonical skills that bootstrap will clone
 - [ ] `AGENTS.md` and `orchestrator/` do not cite this fork's domain
 - [ ] bootstrap and smoke pass
+- [ ] (optional) CI workflow updated for a filled instance — see [docs/README.md](docs/README.md#ci-for-a-filled-instance)
