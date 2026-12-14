@@ -1,0 +1,22 @@
+# Child repos — cloned via orchestrator/scripts/bootstrap (gitignored on the parent)
+/repos/*
+!/repos/.gitkeep
+
+# Local work (extracts, audiobooks, etc. — do not commit)
+_local/
+
+# Local CLI venvs
+orchestrator/scripts/**/.venv/
+
+# Python
+**/__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# Trae plans (not committed)
+.trae/documents/
+
+# Host detected at bootstrap (machine / current IDE)
+setting/host.json

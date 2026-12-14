@@ -1,0 +1,6 @@
+{
+  "description": "Routing and smoke of this instance. Smoke merges this file with the generic fixture.",
+  "children": [],
+  "proxy_groups": [],
+  "hub_owned_repos": []
+}
