@@ -14,6 +14,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def _root_doc_stubs(root: Path) -> list[str]:
+    """Docs copied into temp hubs; instances may use FILL-SETTING or PREENCHER-SETTING."""
+    names = ["AGENTS.md", "README.md"]
+    if (root / "FILL-SETTING.md").is_file():
+        names.append("FILL-SETTING.md")
+    elif (root / "PREENCHER-SETTING.md").is_file():
+        names.append("PREENCHER-SETTING.md")
+    return names
+
+
 def _load_bootstrap():
     path = ROOT / "orchestrator" / "scripts" / "bootstrap.py"
     spec = importlib.util.spec_from_file_location("hub_bootstrap_int", path)
@@ -34,7 +44,7 @@ class BootstrapIntegrationTests(unittest.TestCase):
         bootstrap = _load_bootstrap()
         with tempfile.TemporaryDirectory() as raw:
             tmp = Path(raw)
-            for name in ("AGENTS.md", "FILL-SETTING.md", "README.md"):
+            for name in _root_doc_stubs(ROOT):
                 shutil.copy2(ROOT / name, tmp / name)
             shutil.copytree(ROOT / "setting", tmp / "setting")
             shutil.copytree(ROOT / "orchestrator", tmp / "orchestrator")
