@@ -11,7 +11,8 @@
     "orchestrator/skills/generic/megacave/SKILL.md",
     "orchestrator/skills/generic/asd-ste100/SKILL.md",
     "orchestrator/skills/generic/no-ai-slop/SKILL.md",
-    "orchestrator/skills/sync-repos/SKILL.md"
+    "orchestrator/skills/sync-repos/SKILL.md",
+    "orchestrator/skills/import-toolkit/SKILL.md"
   ],
   "hub_presence": [
     "setting/README.md",
@@ -35,7 +36,9 @@
     "orchestrator/scripts/sync_repos/sync_repos.sh",
     "orchestrator/scripts/harness/smoke_routing.py",
     "orchestrator/scripts/harness/validate_setting.py",
-    "orchestrator/skills/README.md"
+    "orchestrator/skills/README.md",
+    "orchestrator/scripts/import_toolkit/import_toolkit.py",
+    "setting/imports.json"
   ],
   "hooks": []
 }

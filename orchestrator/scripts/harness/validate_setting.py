@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -225,11 +226,27 @@ def validate_routing_md(
             warnings.append(f"routing.md: manifest id {rid} not found in routing table (heuristic)")
 
 
+def validate_imports(root: Path, errors: list[str], warnings: list[str]) -> None:
+    path = root / "setting" / "imports.json"
+    if not path.is_file():
+        return
+    try:
+        data = load_json(path)
+    except (OSError, json.JSONDecodeError):
+        errors.append("imports: setting/imports.json invalid JSON")
+        return
+    check_schema_version(data, "imports", errors, warnings)
+    sources = data.get("sources")
+    if sources is not None and not isinstance(sources, list):
+        errors.append("imports: sources must be a list")
+
+
 def run_validate(root: Path, *, instance_mode: bool) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     init_data = validate_init(root, errors, warnings)
     validate_language(root, errors, warnings)
+    validate_imports(root, errors, warnings)
     _manifest_data, entries = validate_manifest(root, errors, warnings)
     routing_data = validate_routing(
         root,

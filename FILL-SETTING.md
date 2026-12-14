@@ -34,8 +34,11 @@ Those data live in `setting/`. Child content lives in `repos/`.
 | [`setting/MEMORY.md`](setting/MEMORY.md) | Instance wings, landmarks, and doors (skills). The generic map stays in `orchestrator/memory/MEMORY.md`. |
 | [`setting/skills/`](setting/skills/) | One proxy group per child or family. Each proxy points to the canonical skill in `repos/...`. |
 | [`setting/SUBAGENTS.md`](setting/SUBAGENTS.md) | Task contracts of this instance, if any. The template has no subagent skill. |
+| [`setting/imports.json`](setting/imports.json) | Optional log of toolkit imports (skill `import-toolkit`). Skeleton ships with `sources: []`. |
 
 Do not fill `setting/host.json` by hand. The bootstrap generates that file.
+
+To pull in external skills, rules, or agents anytime, use skill [`import-toolkit`](orchestrator/skills/import-toolkit/SKILL.md) (not a fill-step requirement).
 
 ## Schema versions
 

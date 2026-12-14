@@ -5,6 +5,9 @@
 # Local work (extracts, audiobooks, etc. — do not commit)
 _local/
 
+# Git clones for import-toolkit (skill import-toolkit)
+.orchestrator/
+
 # Local CLI venvs
 orchestrator/scripts/**/.venv/
 

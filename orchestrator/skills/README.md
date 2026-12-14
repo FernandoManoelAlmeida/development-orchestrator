@@ -6,6 +6,7 @@
 |--------|----------|
 | `generic/` | Portable skills in `generic/<slug>/` (Apache-2.0 / opt-in where noted) |
 | `sync-repos/` | Multi-repo pull, commit, and push |
+| `import-toolkit/` | Import skills, rules, and agents from an external path or git repo |
 | [`setting/skills/`](../../setting/skills/) | Child proxies of this instance |
 
 ## Generic
@@ -23,6 +24,12 @@
 | Skill | When |
 |-------|------|
 | `sync-repos` | Request to sync, commit, or push the hub and the clones |
+
+## Import
+
+| Skill | When |
+|-------|------|
+| `import-toolkit` | Import external skills, rules, or agents from a folder or git URL |
 
 ## Discovery
 

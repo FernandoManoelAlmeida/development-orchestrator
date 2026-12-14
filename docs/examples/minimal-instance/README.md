@@ -22,7 +22,7 @@ Do not replace the whole `setting/` folder with this example.
 
 ## Optional reference repository
 
-You may keep a **sibling repository** (for example `development-orquestrator-instance-demo`) with one real child clone and a filled `setting/`. That repo is optional; this template does not clone it in CI.
+You may keep a **sibling repository** (for example `development-orchestrator-instance-demo`) with one real child clone and a filled `setting/`. That repo is optional; this template does not clone it in CI.
 
 Bootstrap after editing manifest:
 

@@ -45,7 +45,11 @@ Give short tips to start developing in that repo: read the child's `AGENTS.md`, 
 
 Walk [`FILL-SETTING.md`](../FILL-SETTING.md). Help fill routing, guardrails, memory, skills proxies, and `routing.json` if the user wants that now. Optional reference snippets: [`docs/examples/minimal-instance/README.md`](../docs/examples/minimal-instance/README.md).
 
-### 5. Skills
+### 5. Import toolkit (optional)
+
+Offer skill [`import-toolkit`](../orchestrator/skills/import-toolkit/SKILL.md) to copy skills, rules, and agents from a local path or git repo. Dry-run first. History: [`imports.json`](imports.json).
+
+### 6. Skills
 
 Explain:
 
@@ -56,13 +60,13 @@ Explain:
 - After a new skill, refresh the adapter with bootstrap `--host-only`.
 - Catalog: [`orchestrator/skills/README.md`](../orchestrator/skills/README.md).
 
-### 6. Agents
+### 7. Agents
 
 Explain [`SUBAGENTS.md`](SUBAGENTS.md) and sample contracts in [`docs/examples/minimal-instance/SUBAGENTS.sample.md`](../docs/examples/minimal-instance/SUBAGENTS.sample.md).
 
 A domain subagent is a prompt contract plus a parent skill. Gates stay in the parent. The template has no generic subagent skill.
 
-### 7. Rules
+### 8. Rules
 
 Explain:
 
@@ -72,7 +76,7 @@ Explain:
 - Current always-on rule: [`orchestrator/rules/hub-orchestrator.mdc`](../orchestrator/rules/hub-orchestrator.mdc).
 - A new rule file belongs in `orchestrator/rules/`, then refresh the adapter.
 
-### 8. Bootstrap, smoke, sync
+### 9. Bootstrap, smoke, sync
 
 Show:
 

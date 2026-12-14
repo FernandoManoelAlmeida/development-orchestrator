@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    { "kind": "skill", "slug": "foo-skill", "from": "deep/foo-skill" },
+    { "kind": "rule", "from": "policies/team.mdc" },
+    { "kind": "agent", "from": "roster/reviewer.md" }
+  ]
+}

@@ -13,7 +13,7 @@ Generic index: AGENTS.md. Instance routing: setting/ROUTING.md. Instance guardra
 cwd = hub root.
 Init: setting/INIT.md and setting/init.json. Languages: setting/LANGUAGE.md and setting/language.json. Do not copy those rules here.
 The clone has no host adapter until bootstrap runs. After bootstrap, read setting/host.json (profile, adapter, capabilities). See orchestrator/hosts/README.md.
-Init scripts: python3 orchestrator/scripts/bootstrap.py. Harness: orchestrator/scripts/harness/. Multi-repo sync: orchestrator/scripts/sync_repos + skill sync-repos. New permanent script → AskQuestion before writing.
+Init scripts: python3 orchestrator/scripts/bootstrap.py. Harness: orchestrator/scripts/harness/. Multi-repo sync: orchestrator/scripts/sync_repos + skill sync-repos. Import toolkit: skill import-toolkit + orchestrator/scripts/import_toolkit. New permanent script → AskQuestion before writing.
 Generic memory: orchestrator/memory/MEMORY.md. Instance wings: setting/MEMORY.md. Handoff: orchestrator/memory/HANDOFF.md.
 Skills catalog: orchestrator/skills/README.md. Task contracts: setting/SUBAGENTS.md.
 Close of work: clean /tmp if the session wrote files there.

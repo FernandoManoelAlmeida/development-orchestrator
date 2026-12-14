@@ -46,6 +46,19 @@ Pull, commit, and push of the hub and of clones in `repos/*/`. IDs come from [`s
 
 Detail: [`sync_repos/README_SYNC_REPOS.md`](sync_repos/README_SYNC_REPOS.md). Force push only if the user allows it.
 
+## import_toolkit — external skills, rules, agents
+
+Copy a portable toolkit into `orchestrator/` from a local path or git URL. Skill: `import-toolkit`.
+
+| Intent | Command |
+|--------|---------|
+| Preview | `python3 orchestrator/scripts/import_toolkit/import_toolkit.py --from PATH --dry-run` |
+| Import | `python3 orchestrator/scripts/import_toolkit/import_toolkit.py --from PATH` |
+| Git source | `... --git URL [--ref BRANCH] [--pack-root SUBDIR]` |
+| On conflict | `... --mode skip\|merge\|force` |
+
+Wrapper: [`import_toolkit/import_toolkit.sh`](import_toolkit/import_toolkit.sh). Bootstrap optional flags: `--import-from PATH`, `--import-git URL` (call this CLI).
+
 ## Create or persist a new script
 
 Before writing any new script (`.py`, `.sh`, `.bat`) or folder in `orchestrator/scripts/`, use AskQuestion. Never assume permanence. If AskQuestion is not available, ask in text with the three options and stop until an answer.

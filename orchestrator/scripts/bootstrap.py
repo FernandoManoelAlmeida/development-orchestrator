@@ -419,7 +419,58 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Print detected host id and exit (diagnostics)",
     )
+    parser.add_argument(
+        "--import-from",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Import toolkit from local path (repeatable; runs import_toolkit)",
+    )
+    parser.add_argument(
+        "--import-git",
+        metavar="URL",
+        help="Import toolkit from git URL (runs import_toolkit once)",
+    )
+    parser.add_argument(
+        "--import-ref",
+        metavar="REF",
+        help="Git ref for --import-git",
+    )
+    parser.add_argument(
+        "--import-pack-root",
+        metavar="SUBDIR",
+        help="Subdirectory inside --import-from or --import-git clone",
+    )
     return parser.parse_args(argv)
+
+
+def run_import_toolkit(root: Path, argv: list[str]) -> int:
+    script = root / "orchestrator" / "scripts" / "import_toolkit" / "import_toolkit.py"
+    if not script.is_file():
+        print(f"Error: missing {script}", file=sys.stderr)
+        return 1
+    code = subprocess.run([sys.executable, str(script), *argv], cwd=root).returncode
+    return int(code)
+
+
+def apply_import_flags(root: Path, args: argparse.Namespace) -> int:
+    status = 0
+    pack_root: list[str] = []
+    if args.import_pack_root:
+        pack_root = ["--pack-root", args.import_pack_root]
+    for path in args.import_from or []:
+        cmd = ["--from", path, *pack_root, "--no-bootstrap"]
+        code = run_import_toolkit(root, cmd)
+        if code != 0:
+            status = code
+    if args.import_git:
+        cmd = ["--git", args.import_git, *pack_root, "--no-bootstrap"]
+        if args.import_ref:
+            cmd.extend(["--ref", args.import_ref])
+        code = run_import_toolkit(root, cmd)
+        if code != 0:
+            status = code
+    return status
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -447,12 +498,18 @@ def main(argv: list[str] | None = None) -> int:
     apply_language_flags(root, args)
     apply_init(root)
 
+    import_status = apply_import_flags(root, args)
+    if args.import_from or args.import_git:
+        print("=== Import toolkit ===")
+        if import_status != 0:
+            print(f"  Warning: import_toolkit exited {import_status}", file=sys.stderr)
+
     print("=== Environment (IDE / AI) ===")
     apply_host(root)
 
     if args.host_only:
         print("Host configured. No clone (--host-only).")
-        return 0
+        return import_status
 
     manifest = load_json(manifest_path)
     repos = manifest_repo_entries(manifest)
@@ -491,7 +548,7 @@ def main(argv: list[str] | None = None) -> int:
     print("=== Bootstrap complete ===")
     print("Directions: read setting/README.md")
     print("AI instructions: read AGENTS.md at the hub root")
-    return status
+    return status if status != 0 else import_status
 
 
 if __name__ == "__main__":

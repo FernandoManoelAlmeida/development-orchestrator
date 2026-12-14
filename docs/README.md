@@ -9,8 +9,8 @@ A template to orchestrate multiple child repositories from one AI workspace: rou
 ## After clone
 
 ```bash
-git clone https://github.com/FernandoManoelAlmeida/development-orquestrator.git
-cd development-orquestrator
+git clone https://github.com/FernandoManoelAlmeida/development-orchestrator.git
+cd development-orchestrator
 ./orchestrator/scripts/bootstrap.sh --host-only
 ```
 
@@ -73,6 +73,17 @@ Do not replace the template workflow in the upstream template repo unless you in
 ## Hosts and capabilities
 
 Bootstrap detects the environment and writes [`setting/host.json`](../setting/host.json). See [`orchestrator/hosts/README.md`](../orchestrator/hosts/README.md).
+
+## Importing a toolkit
+
+Use skill **`import-toolkit`** when you want to copy skills, rules, or agents from another folder or git repository into `orchestrator/`. The source may ship a `toolkit.manifest.json` or rely on generic layout detection (hub, Cursor, Claude, flat `SKILL.md` trees).
+
+```bash
+python3 orchestrator/scripts/import_toolkit/import_toolkit.py --from /path/to/pack --dry-run
+python3 orchestrator/scripts/import_toolkit/import_toolkit.py --from /path/to/pack
+```
+
+Imports append to [`setting/imports.json`](../setting/imports.json). Git clone cache: `.orchestrator/import-cache/` (gitignored).
 
 ## Expected initial state
 

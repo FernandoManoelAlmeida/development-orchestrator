@@ -31,8 +31,14 @@ def _write_stub(path: Path, body: str) -> None:
     path.write_text(body, encoding="utf-8")
 
 
-def _write_rule_ref(adapter_rules: Path, canonical: Path, filename: str) -> None:
-    if adapter_rules.is_symlink() or adapter_rules.is_file():
+def _ensure_rule_link(adapter_rules: Path, canonical: Path, filename: str) -> None:
+    import shutil
+
+    from orchestrator.hosts.links import link_or_junction
+
+    if adapter_rules.is_symlink():
+        adapter_rules.unlink()
+    elif adapter_rules.is_file():
         adapter_rules.unlink()
     adapter_rules.mkdir(parents=True, exist_ok=True)
     dst = adapter_rules / filename
@@ -40,14 +46,49 @@ def _write_rule_ref(adapter_rules: Path, canonical: Path, filename: str) -> None
         if dst.is_symlink() and dst.resolve() == canonical.resolve():
             return
         if dst.is_dir() and not dst.is_symlink():
-            import shutil
-
             shutil.rmtree(dst)
         else:
             dst.unlink()
-    from orchestrator.hosts.links import link_or_junction
-
     link_or_junction(dst, canonical, directory=False)
+
+
+def sync_hub_rules_adapter(
+    adapter_rules: Path,
+    root: Path,
+    profile: dict,
+) -> None:
+    import shutil
+
+    primary_rel = str(profile.get("rules_canonical") or "orchestrator/rules/hub-orchestrator.mdc")
+    primary_name = str(profile.get("rules_adapter_name") or "hub-orchestrator.mdc")
+    hub_rules = root / "orchestrator" / "rules"
+    wanted: dict[str, Path] = {}
+    primary = root / primary_rel
+    if primary.is_file():
+        wanted[primary_name] = primary.resolve()
+    if hub_rules.is_dir():
+        for f in hub_rules.iterdir():
+            if not f.is_file():
+                continue
+            if f.name == "README.md":
+                continue
+            if f.suffix.lower() not in {".mdc", ".md"}:
+                continue
+            wanted[f.name] = f.resolve()
+    if adapter_rules.is_symlink():
+        adapter_rules.unlink()
+    elif adapter_rules.is_file():
+        adapter_rules.unlink()
+    adapter_rules.mkdir(parents=True, exist_ok=True)
+    for child in list(adapter_rules.iterdir()):
+        if child.name in wanted:
+            continue
+        if child.is_symlink() or child.is_file():
+            child.unlink()
+        elif child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+    for name, canonical in wanted.items():
+        _ensure_rule_link(adapter_rules, canonical, name)
 
 
 def ensure_skill_adapter(adapter: Path, root: Path) -> None:
@@ -126,11 +167,7 @@ def apply_profile(root: Path, entry: dict, registry: dict | None = None) -> None
         ensure_dir_link(adapter_dir / "memory", memory)
         ensure_dir_link(adapter_dir / "harness", harness)
         ensure_skill_adapter(adapter_dir / "skills", root)
-        rules_canon = root / str(
-            profile.get("rules_canonical") or "orchestrator/rules/hub-orchestrator.mdc"
-        )
-        rules_name = str(profile.get("rules_adapter_name") or "hub-orchestrator.mdc")
-        _write_rule_ref(adapter_dir / "rules", rules_canon, rules_name)
+        sync_hub_rules_adapter(adapter_dir / "rules", root, profile)
         hooks_dir = adapter_dir / "hooks"
         if hooks_dir.is_symlink():
             hooks_dir.unlink()
@@ -144,11 +181,7 @@ def apply_profile(root: Path, entry: dict, registry: dict | None = None) -> None
         ensure_skill_adapter(root / adapter_dir_name / "skills", root)
 
     elif profile_name == "stub_rules" and adapter_dir_name:
-        rules_canon = root / str(
-            profile.get("rules_canonical") or "orchestrator/rules/hub-orchestrator.mdc"
-        )
-        rules_name = str(profile.get("rules_adapter_name") or "hub-orchestrator.md")
-        _write_rule_ref(root / adapter_dir_name / "rules", rules_canon, rules_name)
+        sync_hub_rules_adapter(root / adapter_dir_name / "rules", root, profile)
 
     elif profile_name == "stub_only" and adapter_dir_name:
         pass

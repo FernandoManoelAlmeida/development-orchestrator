@@ -38,6 +38,7 @@ Run this after the user starts the template, with or without the tutorial:
    - Clone with `./orchestrator/scripts/bootstrap.sh --only ID`.
    - Ask that repository's writing language once. Store it in `language.json` `repos`.
 3. Give short tips on how to start developing in that first cloned repo.
+4. **Optional:** offer to import skills, rules, or agents from another folder or git repository via skill [`import-toolkit`](../orchestrator/skills/import-toolkit/SKILL.md). The user may do this now or anytime later.
 
 Set `"first_repo": true` after the first repo is cloned, or after the user declines to add a first repo now.
 

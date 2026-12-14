@@ -155,6 +155,7 @@ def check_host_adapter(root: Path, host: dict, errors: list[str], warnings: list
         errors.append(f"adapter of another host still present: {rel}")
     check_adapter_skill_refs(root, host, errors)
     check_adapter_rule_ref(root, host, errors)
+    check_extra_hub_rules(root, host, warnings)
 
 
 def _foreign_adapter_empty(path: Path) -> bool:
@@ -257,6 +258,29 @@ def check_adapter_rule_ref(root: Path, host: dict, errors: list[str]) -> None:
         return
     if not _adapter_points_to(path, canonical):
         errors.append(f"adapter rules: {rel} does not point to orchestrator/rules/hub-orchestrator.mdc")
+
+
+def check_extra_hub_rules(root: Path, host: dict, warnings: list[str]) -> None:
+    rel = host.get("rule_refs") or ""
+    if not rel:
+        return
+    rule_path = root / rel
+    adapter_rules_dir = rule_path.parent
+    hub_rules = root / "orchestrator" / "rules"
+    if not hub_rules.is_dir() or not adapter_rules_dir.is_dir():
+        return
+    for f in hub_rules.iterdir():
+        if not f.is_file() or f.name == "README.md":
+            continue
+        if f.suffix.lower() not in {".mdc", ".md"}:
+            continue
+        link = adapter_rules_dir / f.name
+        if not link.exists():
+            warnings.append(f"adapter rules: no link for orchestrator/rules/{f.name}")
+        elif not _adapter_points_to(link, f.resolve()):
+            warnings.append(
+                f"adapter rules: link for orchestrator/rules/{f.name} does not resolve to canonical"
+            )
 
 
 def check_children(
