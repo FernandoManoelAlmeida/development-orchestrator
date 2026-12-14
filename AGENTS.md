@@ -2,9 +2,9 @@
 
 This file points. The project instance lives in `setting/`. Generic operation lives in `orchestrator/`.
 
-On the first visit, the AI lists the root and first reads [`setting/README.md`](setting/README.md) and the other files in `setting/`. Then it builds the environment with `orchestrator/{agents,memory,rules,scripts,skills}`.
+On the first visit, list the root. Read [`setting/README.md`](setting/README.md) and the other files in `setting/`. Build the environment with `orchestrator/{agents,memory,rules,scripts,skills}`.
 
-After clone, the AI tells the user how to start the template and offers the tutorial or skip. Configuration and languages wait until the user starts the template. The likely chat trigger is `Iniciar template` or an equivalent in any language. Init rule: [`setting/INIT.md`](setting/INIT.md). State: [`setting/init.json`](setting/init.json). Tutorial: [`setting/TUTORIAL.md`](setting/TUTORIAL.md). Languages: [`setting/LANGUAGE.md`](setting/LANGUAGE.md) and [`setting/language.json`](setting/language.json). Defaults: `en-US`. Repo writing language is asked only when that repository is installed.
+Start, tutorial, and languages: [`setting/INIT.md`](setting/INIT.md), [`setting/init.json`](setting/init.json), [`setting/TUTORIAL.md`](setting/TUTORIAL.md), [`setting/LANGUAGE.md`](setting/LANGUAGE.md), [`setting/language.json`](setting/language.json). If `"started": false`, follow INIT.md. Do not copy those rules here.
 
 How to fill `setting/` in a fork: [`FILL-SETTING.md`](FILL-SETTING.md).
 
@@ -32,7 +32,11 @@ Child repos have their own `AGENTS.md`. The concrete path is in `setting/ROUTING
 
 ## Host adapter
 
-The bootstrap detects the IDE and the AI. It creates only that host's adapter. It removes adapters of other hosts. Adapter folders hold links to `orchestrator/` and `setting/skills/`. The AI finds those links in the paths the host already loads.
+The git clone does not ship a host adapter. Bootstrap generates only the current host.
+
+Cursor is the complete adapter: skills, rules, memory, harness, and hooks. Links point to `orchestrator/` and `setting/skills/`.
+
+Claude gets a stub and skill links. Gemini gets a stub. Trae gets a stub and a rule link. Those hosts are not equivalent to Cursor.
 
 If the host requires a stub (`CLAUDE.md`, `GEMINI.md`, `TRAE.md`, or equivalent), the stub only points to this file.
 
@@ -50,9 +54,10 @@ Instance guardrails: [`setting/GUARDRAILS.md`](setting/GUARDRAILS.md).
 
 Canonical hooks: `orchestrator/scripts/harness/`. The host adapter points to those files.
 
-Smoke:
+Smoke and tests:
 
 ```bash
+python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'
 python3 orchestrator/scripts/harness/smoke_routing.py
 ```
 
@@ -60,4 +65,4 @@ The smoke reads the generic fixture and [`setting/routing.json`](setting/routing
 
 ## Bootstrap
 
-CLI: `./orchestrator/scripts/bootstrap.sh`. Reads `setting/`, detects IDE/AI, applies the adapter, writes `setting/host.json`.
+CLI: `python3 orchestrator/scripts/bootstrap.py`. Wrappers: `bootstrap.sh` and `bootstrap.bat`. Reads `setting/`, detects IDE/AI, applies the adapter, writes `setting/host.json`.

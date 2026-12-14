@@ -12,9 +12,16 @@ Harness verification tools. They are not content CLIs.
 
 ```bash
 # cwd = hub root
+python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'
 python3 orchestrator/scripts/harness/smoke_routing.py
 ```
 
-Exit `0` = OK. Exit `1` = error (broken proxy, missing AGENTS, adapter without links). `WARN` = missing clone or proxy without hint. Alone it does not fail.
+Exit `0` = OK. Exit `1` = error (broken proxy, missing AGENTS, adapter without links, foreign adapter with content). `WARN` = missing clone, proxy without hint, empty foreign adapter folder, init not started, or start languages not asked. Alone a WARN does not fail.
+
+On Linux, Cursor creates an empty `.claude` folder when a sandboxed command runs and that folder is missing. Bootstrap on Cursor leaves that empty folder. The empty folder can appear in the explorer. Git ignores it. Smoke warns. A `.claude` folder with files still fails.
+
+`before_shell.py` denies `git push --force`, `-f`, `--force-with-lease`, and a `+` refspec. It also matches `git.exe`, a path such as `/usr/bin/git`, and the prefixes `command` and `builtin`. The hook does not parse `python3 -c` or other interpreters. Cursor runs this hook with `failClosed: true`. If the hook process crashes, Cursor denies the command.
+
+The clone has no host adapter. Run `python3 orchestrator/scripts/bootstrap.py --host-only` before smoke if `setting/host.json` is missing.
 
 Enforcement hooks: canonical files in this folder. The host adapter uses links. Index: [`AGENTS.md`](../../../AGENTS.md). Instance: [`setting/README.md`](../../../setting/README.md).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -74,6 +75,20 @@ def load_manifest_ids(root: Path) -> set[str]:
     return {r["id"] for r in data.get("repos", [])}
 
 
+def _adapter_points_to(path: Path, target: Path) -> bool:
+    try:
+        if path.resolve() == target.resolve():
+            return True
+    except OSError:
+        return False
+    if os.name == "nt" and path.is_file() and target.is_file() and not path.is_symlink():
+        try:
+            return path.read_bytes() == target.read_bytes()
+        except OSError:
+            return False
+    return False
+
+
 def check_exists(root: Path, rel: str, errors: list[str], label: str) -> None:
     p = root / rel
     if not p.exists():
@@ -116,10 +131,27 @@ def check_host_adapter(root: Path, host: dict, errors: list[str], warnings: list
         "trae": ["CLAUDE.md", "GEMINI.md", ".cursor", ".claude", ".gemini"],
     }.get(ide, [])
     for rel in unused:
-        if (root / rel).exists():
-            errors.append(f"adapter of another host still present: {rel}")
+        path = root / rel
+        if not path.exists() and not path.is_symlink():
+            continue
+        if _foreign_adapter_empty(path):
+            warnings.append(f"empty adapter folder of another host: {rel}")
+            continue
+        errors.append(f"adapter of another host still present: {rel}")
     check_adapter_skill_refs(root, host, errors)
     check_adapter_rule_ref(root, host, errors)
+
+
+def _foreign_adapter_empty(path: Path) -> bool:
+    if path.is_symlink() or path.is_file():
+        return False
+    if not path.is_dir():
+        return False
+    try:
+        next(path.iterdir())
+    except StopIteration:
+        return True
+    return False
 
 
 def _skill_sources(root: Path) -> list[Path]:
@@ -161,10 +193,10 @@ def check_adapter_skill_refs(root: Path, host: dict, errors: list[str]) -> None:
 
     for name, target in expected.items():
         link = adapter / name
-        if not link.is_symlink():
+        if not link.is_symlink() and not (os.name == "nt" and link.exists()):
             errors.append(f"adapter skills: {rel}/{name} must be a link")
             continue
-        if link.resolve() != target.resolve():
+        if not _adapter_points_to(link, target):
             errors.append(f"adapter skills: {rel}/{name} does not point to {target}")
 
     sample = adapter / "generic" / "caveman" / "SKILL.md"
@@ -205,10 +237,10 @@ def check_adapter_rule_ref(root: Path, host: dict, errors: list[str]) -> None:
     if not path.exists() and not path.is_symlink():
         errors.append(f"adapter rules: missing — {rel}")
         return
-    if not path.is_symlink():
+    if not path.is_symlink() and not (os.name == "nt" and path.is_file()):
         errors.append(f"adapter rules: {rel} must be a link to orchestrator/rules/hub-orchestrator.mdc")
         return
-    if path.resolve() != canonical:
+    if not _adapter_points_to(path, canonical):
         errors.append(f"adapter rules: {rel} does not point to orchestrator/rules/hub-orchestrator.mdc")
 
 
@@ -286,9 +318,9 @@ def check_hub_skills_and_hooks(root: Path, fixture: dict, errors: list[str], hos
         path = root / rel
         if rel.endswith(".py"):
             expected = harness / Path(rel).name
-            if not path.is_symlink():
+            if not path.is_symlink() and not (os.name == "nt" and path.is_file()):
                 errors.append(f"hook: {rel} must be a link to orchestrator/scripts/harness/{Path(rel).name}")
-            elif path.resolve() != expected:
+            elif not _adapter_points_to(path, expected):
                 errors.append(f"hook: {rel} does not point to orchestrator/scripts/harness/{Path(rel).name}")
     return host
 

@@ -4,7 +4,7 @@ Pull, commit, and push of the hub and of git clones declared in the manifest.
 
 ## Usage
 
-From the hub root. The scripts folder is `orchestrator/` in this template. The CLI also runs if the folder is named `orquestrator/`.
+From the hub root. The scripts folder is `orchestrator/`.
 
 ```bash
 ./orchestrator/scripts/sync_repos/sync_repos.sh --status

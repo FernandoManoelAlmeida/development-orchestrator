@@ -7,7 +7,7 @@ Usage (cwd = hub root):
   ./<scripts>/sync_repos/sync_repos.sh --msg hub="Update docs." --msg REPO_ID="Update content." -y
 
 The CLI finds the root (AGENTS.md + setting/repos.manifest.json) and the
-scripts folder (`orchestrator/` or `orquestrator/`). IDs come from the manifest.
+scripts folder `orchestrator/`. IDs come from the manifest.
 Repos in setting/routing.json `hub_owned_repos` stay in the hub git.
 """
 
@@ -30,7 +30,7 @@ SECRET_PATTERNS = (
     re.compile(r"id_rsa"),
 )
 
-ORCHESTRATOR_DIR_NAMES = ("orchestrator", "orquestrator")
+ORCHESTRATOR_DIR_NAMES = ("orchestrator",)
 
 
 @dataclass
@@ -128,8 +128,29 @@ def load_manifest_entries(hub_root: Path) -> List[Tuple[str, Path]]:
         if not rid:
             continue
         rel = str(item.get("path", f"repos/{rid}")).strip()
-        entries.append((rid, (hub_root / rel).resolve()))
+        resolved = _confined_manifest_path(hub_root, rel)
+        if resolved is None:
+            continue
+        entries.append((rid, resolved))
     return entries
+
+
+def _confined_manifest_path(hub_root: Path, rel: str) -> Path | None:
+    raw = (rel or "").strip().replace("\\", "/")
+    if not raw:
+        return None
+    candidate = Path(raw)
+    if candidate.is_absolute() or raw.startswith("/"):
+        return None
+    if ".." in Path(raw).parts:
+        return None
+    root_res = hub_root.resolve()
+    full = (root_res / raw).resolve()
+    try:
+        full.relative_to(root_res)
+    except ValueError:
+        return None
+    return full
 
 
 def is_hub_owned_name(name: str, owned: set[str]) -> bool:

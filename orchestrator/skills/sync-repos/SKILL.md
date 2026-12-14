@@ -21,9 +21,9 @@ Multi-repo pull, commit, and push of the hub. Do not run manual `git pull` loops
 
 Docs: [`orchestrator/scripts/sync_repos/README_SYNC_REPOS.md`](../../scripts/sync_repos/README_SYNC_REPOS.md).
 
-Hub ID: `hub`. Children: ids and paths from [`setting/repos.manifest.json`](../../../setting/repos.manifest.json). Content versioned on the parent: `hub_owned_repos` in [`setting/routing.json`](../../../setting/routing.json) and [`setting/GUARDRAILS.md`](../../../setting/GUARDRAILS.md). The CLI detects the `orchestrator/` or `orquestrator/` folder.
+Hub ID: `hub`. Children: ids and paths from [`setting/repos.manifest.json`](../../../setting/repos.manifest.json). Content versioned on the parent: `hub_owned_repos` in [`setting/routing.json`](../../../setting/routing.json) and [`setting/GUARDRAILS.md`](../../../setting/GUARDRAILS.md). The scripts folder is `orchestrator/`.
 
-If `--status` shows no `.git` or a missing folder for a manifest id, run `./orchestrator/scripts/bootstrap.sh --only ID` before the sync.
+If `--status` shows no `.git` or a missing folder for a manifest id, run `python3 orchestrator/scripts/bootstrap.py --only ID` before the sync.
 
 ## Agent flow
 

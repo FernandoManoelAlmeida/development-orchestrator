@@ -23,6 +23,8 @@
     "setting/repos.manifest.json",
     "FILL-SETTING.md",
     "orchestrator/scripts/bootstrap.sh",
+    "orchestrator/scripts/bootstrap.py",
+    "orchestrator/scripts/bootstrap.bat",
     "orchestrator/scripts/sync_repos/sync_repos.py",
     "orchestrator/scripts/sync_repos/sync_repos.sh",
     "orchestrator/scripts/harness/smoke_routing.py",

@@ -5,17 +5,46 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
-FORCE_PUSH_RE = re.compile(
-    r"(?:^|[;&|\n])\s*git\s+push\b[^\n]*?(?:--force(?:-with-lease)?|\s-f\b)",
+GIT_BIN = r"(?:(?:command|builtin)\s+)*(?:\S+=\S+\s+)*(?:\S+[\\/])?git(?:\.exe)?"
+GIT_COMMIT_RE = re.compile(
+    rf"(?:^|[;&|\n])\s*{GIT_BIN}\b[^\n]*\bcommit\b",
+    re.IGNORECASE,
+)
+GIT_ADD_RE = re.compile(
+    rf"(?:^|[;&|\n])\s*{GIT_BIN}\b[^\n]*\badd\b",
     re.IGNORECASE,
 )
 
-GIT_COMMIT_RE = re.compile(r"(?:^|[;&|\n])\s*git\s+commit\b", re.IGNORECASE)
-GIT_ADD_RE = re.compile(r"(?:^|[;&|\n])\s*git\s+add\b", re.IGNORECASE)
+GIT_GLOBAL_WITH_ARG = {
+    "-c",
+    "-C",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--exec-path",
+    "--config-env",
+    "--super-prefix",
+}
+GIT_GLOBAL_FLAGS = {
+    "-p",
+    "--paginate",
+    "--no-pager",
+    "--bare",
+    "--no-replace-objects",
+    "--literal-pathspecs",
+    "--glob-pathspecs",
+    "--noglob-pathspecs",
+    "--icase-pathspecs",
+    "--no-optional-locks",
+}
+ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+SHELL_PREFIXES = {"command", "builtin"}
+GIT_BINARIES = {"git", "git.exe"}
 
 # New permanent script trees under orchestrator/scripts/ (warn → ask)
 NEW_SCRIPTS_DIR_RE = re.compile(
@@ -55,27 +84,103 @@ def _hub_root(cwd: str) -> Path | None:
     return None
 
 
+def _norm_rel(path: str) -> str:
+    return path.replace("\\", "/").strip().strip("/")
+
+
+def _is_git_binary(tok: str) -> bool:
+    name = Path(tok.replace("\\", "/")).name.lower()
+    return name in GIT_BINARIES
+
+
+def _is_force_push(command: str) -> bool:
+    for segment in re.split(r"(?:&&|\|\||[;&|\n])", command):
+        try:
+            tokens = shlex.split(segment, posix=True)
+        except ValueError:
+            tokens = segment.split()
+        i = 0
+        while i < len(tokens) and (
+            ENV_ASSIGN_RE.match(tokens[i]) or tokens[i] in SHELL_PREFIXES
+        ):
+            i += 1
+        if i >= len(tokens):
+            continue
+        if not _is_git_binary(tokens[i]):
+            continue
+        i += 1
+        while i < len(tokens):
+            tok = tokens[i]
+            if tok in GIT_GLOBAL_WITH_ARG:
+                i += 2
+                continue
+            if (
+                tok.startswith("--git-dir=")
+                or tok.startswith("--work-tree=")
+                or tok.startswith("--namespace=")
+                or tok.startswith("--exec-path=")
+                or tok.startswith("--config-env=")
+                or tok.startswith("--super-prefix=")
+                or (tok.startswith("-c") and tok != "-c")
+                or (tok.startswith("-C") and tok != "-C")
+            ):
+                i += 1
+                continue
+            if tok in GIT_GLOBAL_FLAGS:
+                i += 1
+                continue
+            break
+        if i >= len(tokens) or tokens[i] != "push":
+            continue
+        force_flag = False
+        plus_ref = False
+        for tok in tokens[i + 1 :]:
+            if tok.startswith("+"):
+                plus_ref = True
+            if tok in {"-f", "--force", "--force-with-lease"}:
+                force_flag = True
+            if tok.startswith("--force-with-lease="):
+                force_flag = True
+            if tok.startswith("-") and not tok.startswith("--") and "f" in tok[1:]:
+                force_flag = True
+        if plus_ref or force_flag:
+            return True
+    return False
+
+
 def _load_clone_policy(root: Path) -> tuple[frozenset[str], frozenset[str]]:
-    """Return (forbidden clone ids, hub-owned repo names under repos/)."""
+    """Return (forbidden clone paths, hub-owned paths under repos/)."""
     forbidden: set[str] = set()
     owned: set[str] = set()
+    owned_ids: set[str] = set()
     manifest = root / "setting" / "repos.manifest.json"
     if manifest.is_file():
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        forbidden = {str(r["id"]) for r in data.get("repos", []) if r.get("id")}
+        for item in data.get("repos", []):
+            rid = str(item.get("id") or "").strip()
+            if not rid:
+                continue
+            rel = _norm_rel(str(item.get("path") or f"repos/{rid}"))
+            if rel:
+                forbidden.add(rel)
     routing = root / "setting" / "routing.json"
     if routing.is_file():
         data = json.loads(routing.read_text(encoding="utf-8"))
-        owned = {str(name) for name in data.get("hub_owned_repos") or []}
+        owned_ids = {str(name) for name in data.get("hub_owned_repos") or []}
+        for name in owned_ids:
+            owned.add(_norm_rel(f"repos/{name}"))
         for child in data.get("children") or []:
-            cid = child.get("id")
+            cid = str(child.get("id") or "").strip()
             if not cid:
                 continue
+            rel = _norm_rel(str(child.get("path") or f"repos/{cid}"))
             if child.get("in_manifest"):
-                forbidden.add(str(cid))
-            elif cid not in owned:
-                # child outside the manifest but versioned on the parent
-                owned.add(str(cid))
+                if rel:
+                    forbidden.add(rel)
+            elif cid not in owned_ids:
+                owned_ids.add(cid)
+                if rel:
+                    owned.add(rel)
     forbidden -= owned
     return frozenset(forbidden), frozenset(owned)
 
@@ -98,12 +203,10 @@ def _staged_paths(cwd: str) -> list[str]:
 
 
 def _path_hits_forbidden_clone(rel: str, forbidden: frozenset[str]) -> str | None:
-    parts = Path(rel).parts
-    if len(parts) < 2 or parts[0] != "repos":
-        return None
-    name = parts[1]
-    if name in forbidden:
-        return name
+    norm = _norm_rel(rel)
+    for prefix in forbidden:
+        if norm == prefix or norm.startswith(prefix + "/"):
+            return prefix
     return None
 
 
@@ -112,18 +215,22 @@ def _command_mentions_forbidden_add(
 ) -> str | None:
     if not GIT_ADD_RE.search(command):
         return None
-    for name in forbidden:
-        if re.search(rf"\brepos/{re.escape(name)}(?:/|\s|$|[\"'])", command):
-            return name
+    for prefix in forbidden:
+        if re.search(rf"(?:^|[\s\"']){re.escape(prefix)}(?:/|\s|$|[\"'])", command):
+            return prefix
     # Broad: git add repos/ or git add . — allow if the command only names owned paths
-    if re.search(r"\bgit\s+add\b[^\n]*\brepos/(?:\"|$|\s)", command) or re.search(
-        r"\bgit\s+add\b[^\n]*(?:\s\.|\s-A|\s--all)\b", command
+    if re.search(rf"{GIT_BIN}\b[^\n]*\badd\b[^\n]*\brepos/(?:\"|$|\s)", command, re.IGNORECASE) or re.search(
+        rf"{GIT_BIN}\b[^\n]*\badd\b[^\n]*(?:\s\.|\s-A|\s--all)(?:\s|$)",
+        command,
+        re.IGNORECASE,
     ):
         mentioned_owned = any(
-            re.search(rf"\brepos/{re.escape(name)}(?:/|\s|$|[\"'])", command) for name in owned
+            re.search(rf"(?:^|[\s\"']){re.escape(prefix)}(?:/|\s|$|[\"'])", command)
+            for prefix in owned
         )
         mentioned_forbidden = any(
-            re.search(rf"\brepos/{re.escape(name)}(?:/|\s|$|[\"'])", command) for name in forbidden
+            re.search(rf"(?:^|[\s\"']){re.escape(prefix)}(?:/|\s|$|[\"'])", command)
+            for prefix in forbidden
         )
         if mentioned_owned and not mentioned_forbidden:
             return None
@@ -132,10 +239,10 @@ def _command_mentions_forbidden_add(
 
 
 def evaluate(command: str, cwd: str) -> dict:
-    if FORCE_PUSH_RE.search(command):
+    if _is_force_push(command):
         return _deny(
             "Force push blocked by the hub harness.",
-            "Hook: git push --force / -f / --force-with-lease denied. No force push in this hub.",
+            "Hook: git push --force / -f / --force-with-lease / +refspec denied. No force push in this hub.",
         )
 
     root = _hub_root(cwd)
@@ -144,7 +251,9 @@ def evaluate(command: str, cwd: str) -> dict:
     if root:
         forbidden, owned = _load_clone_policy(root)
 
-    forbidden_add = _command_mentions_forbidden_add(command, forbidden, owned) if forbidden else None
+    forbidden_add = (
+        _command_mentions_forbidden_add(command, forbidden, owned) if root else None
+    )
     if forbidden_add:
         owned_txt = ", ".join(sorted(owned)) if owned else "none declared"
         return _deny(
@@ -159,9 +268,19 @@ def evaluate(command: str, cwd: str) -> dict:
                 hit = _path_hits_forbidden_clone(rel, forbidden)
                 if hit:
                     return _deny(
-                        f"Staging includes a forbidden clone: repos/{hit}/. Remove it from the index before commit on the hub.",
-                        f"Hook: git commit on the hub with files from repos/{hit}/ blocked.",
+                        f"Staging includes a forbidden clone: {hit}/. Remove it from the index before commit on the hub.",
+                        f"Hook: git commit on the hub with files from {hit}/ blocked.",
                     )
+                if not forbidden:
+                    norm = _norm_rel(rel)
+                    owned_hit = any(
+                        norm == prefix or norm.startswith(prefix + "/") for prefix in owned
+                    )
+                    if (norm == "repos" or norm.startswith("repos/")) and not owned_hit:
+                        return _deny(
+                            "Staging includes a clone under repos/. Remove it from the index before commit on the hub.",
+                            "Hook: git commit on the hub with files from repos/ blocked.",
+                        )
 
     if NEW_SCRIPTS_DIR_RE.search(command):
         return _ask(

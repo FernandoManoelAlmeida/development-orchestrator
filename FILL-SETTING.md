@@ -56,13 +56,13 @@ Do not fill `setting/host.json` by hand. The bootstrap generates that file.
 Run bootstrap from the root:
 
 ```bash
-./orchestrator/scripts/bootstrap.sh
+python3 orchestrator/scripts/bootstrap.py
 ```
 
 Host adapter only:
 
 ```bash
-./orchestrator/scripts/bootstrap.sh --host-only
+python3 orchestrator/scripts/bootstrap.py --host-only
 ```
 
 Check the harness:
@@ -71,7 +71,7 @@ Check the harness:
 python3 orchestrator/scripts/harness/smoke_routing.py
 ```
 
-The bootstrap reads `setting/README.md`, detects the IDE and the AI, creates adapter links to `orchestrator/` and `setting/skills/`, writes `setting/host.json`, and clones children from the manifest.
+The clone does not ship a host adapter. Bootstrap reads `setting/README.md`, detects the IDE and the AI, creates adapter links to `orchestrator/` and `setting/skills/`, writes `setting/host.json`, and clones children from the manifest. Git ignores the generated adapter.
 
 ## Minimum checklist
 

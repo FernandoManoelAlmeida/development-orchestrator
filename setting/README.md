@@ -2,7 +2,9 @@
 
 On install and at session start, the AI reads this folder first. From here it builds the environment with the content of `orchestrator/`.
 
-The CLI that runs bootstrap lives in `orchestrator/scripts/`. Do not duplicate the catalog or the instructions outside this folder.
+The CLI that runs bootstrap lives in `orchestrator/scripts/`. Canonical file: `orchestrator/scripts/bootstrap.py`. Do not duplicate the catalog or the instructions outside this folder.
+
+The git clone does not include a host adapter. Run bootstrap after clone. The adapter is local. Git ignores it.
 
 This `setting/` is a skeleton. Fill it according to [`FILL-SETTING.md`](../FILL-SETTING.md) before using the hub on a concrete project.
 
@@ -13,7 +15,7 @@ This `setting/` is a skeleton. Fill it according to [`FILL-SETTING.md`](../FILL-
 3. Read the other instruction files in this folder, if they exist.
 4. Detect the session IDE and AI.
 5. Build the current host adapter with links to `orchestrator/` and `setting/skills/`.
-6. Remove adapters of other hosts.
+6. Remove adapters of other hosts. On Cursor, leave an empty `.claude` folder. That empty folder is a Cursor sandbox mount point. It is not a Claude adapter.
 7. Read [`INIT.md`](INIT.md) and [`init.json`](init.json). If `"started": false`, tell the user how to start the template. Offer start with the tutorial or skip the tutorial. Do not ask start languages until the user starts the template.
 8. Read [`LANGUAGE.md`](LANGUAGE.md) and [`language.json`](language.json). After init starts, ask chat and template languages. Default for each: `en-US`. Store the answers in `language.json`. Ask each new repository when it is installed.
 9. Read [`ROUTING.md`](ROUTING.md), [`GUARDRAILS.md`](GUARDRAILS.md), and [`MEMORY.md`](MEMORY.md).
@@ -48,6 +50,7 @@ While the manifest is empty, bootstrap only configures the adapter. It does not 
 cwd = hub root.
 
 ```bash
+python3 orchestrator/scripts/bootstrap.py
 ./orchestrator/scripts/bootstrap.sh
 ./orchestrator/scripts/bootstrap.sh --only REPO_ID
 ./orchestrator/scripts/bootstrap.sh --skip-pull
@@ -82,8 +85,8 @@ First actions, before cloning:
 
 1. Reads the instructions in this folder (`setting/README.md`).
 2. Detects the session IDE and AI (environment variables and host signals).
-3. Creates only the agent files that host needs. IDE folders hold links to `orchestrator/` and `setting/skills/`. The AI finds those links in the paths the host already loads.
-4. Removes adapters and stubs of other hosts that do not serve this environment.
+3. Creates only the agent files that host needs. IDE folders hold links to `orchestrator/` and `setting/skills/`. The AI finds those links in the paths the host already loads. Cursor is the complete adapter. Claude, Gemini, and Trae are partial. See root `AGENTS.md`.
+4. Removes adapters and stubs of other hosts that do not serve this environment. On Cursor, leave an empty `.claude` folder. The Linux sandbox of Cursor creates that empty folder when it is missing. It is not a Claude adapter. An empty leftover folder of another host is not a smoke failure.
 5. Writes the result to `setting/host.json`.
 
 Run bootstrap inside the IDE or the agent CLI. Outside that environment the host may be `unknown` and the CLI does not remove adapters.

@@ -13,12 +13,16 @@ Agents: [`AGENTS.md`](AGENTS.md).
 ```bash
 git clone https://github.com/FernandoManoelAlmeida/development-orquestrator.git
 cd development-orquestrator
-./orchestrator/scripts/bootstrap.sh
+./orchestrator/scripts/bootstrap.sh --host-only
 ```
 
-The bootstrap reads `setting/`, detects the IDE and the AI, creates the host adapter, and clones child repos from the manifest.
+The clone does not include a host adapter. Run bootstrap after clone. Use `--host-only` to create the adapter without cloning children.
 
-After clone, the agent tells you how to start. Say `Iniciar template` (or the equivalent in your language) to start with the tutorial. You can skip the tutorial and still run the required setup. Languages and the first repo wait until that start. Defaults: `en-US`. Rules: [`setting/INIT.md`](setting/INIT.md) and [`setting/LANGUAGE.md`](setting/LANGUAGE.md).
+Bootstrap reads `setting/`, detects the IDE and the AI, creates only that host's adapter, and clones child repos from the manifest.
+
+Cursor is the complete adapter: skills, rules, memory, harness, and hooks. Claude gets a stub and skill links. Gemini gets a stub. Trae gets a stub and a rule link. Those hosts are not equivalent to Cursor.
+
+After clone, the agent tells you how to start. Start rule: [`setting/INIT.md`](setting/INIT.md). Languages: [`setting/LANGUAGE.md`](setting/LANGUAGE.md). Defaults: `en-US`.
 
 ## Structure
 
@@ -37,6 +41,8 @@ After clone, the agent tells you how to start. Say `Iniciar template` (or the eq
 │   └── skills/
 └── repos/                    # children; catalog in setting/repos.manifest.json
 ```
+
+Host adapters (`.cursor/`, `.claude/`, `.gemini/`, `.trae/`) are local. Git ignores them.
 
 Instance catalog and instructions: [`setting/README.md`](setting/README.md) · [`setting/repos.manifest.json`](setting/repos.manifest.json).
 

@@ -14,7 +14,7 @@ Fill the table when child repos exist. See [`FILL-SETTING.md`](../FILL-SETTING.m
 | Resume / handoff | hub | [`orchestrator/memory/`](../orchestrator/memory/) + [`MEMORY.md`](MEMORY.md) |
 | Task offload | hub | [`SUBAGENTS.md`](SUBAGENTS.md) |
 | Generic skills | hub | [`orchestrator/skills/README.md`](../orchestrator/skills/README.md) |
-| Clone/update children | hub | `./orchestrator/scripts/bootstrap.sh` |
+| Clone/update children | hub | `python3 orchestrator/scripts/bootstrap.py` |
 
 ## Operating rules
 
@@ -37,7 +37,7 @@ Child repos have their own `AGENTS.md`. The concrete path goes in this table.
 
 ## Cross-repo flows
 
-No automatic sync. Edit the source in the content repo, migrate in the application repo, test, publish only if asked.
+No automatic sync between child repos. Declare a cross-repo flow here only when this instance needs one.
 
 ## Child summary
 

@@ -11,17 +11,16 @@ CONTEXT = """\
 Install: first read setting/README.md and the other files in setting/. Then build the environment from orchestrator/.
 Generic index: AGENTS.md. Instance routing: setting/ROUTING.md. Instance guardrails: setting/GUARDRAILS.md.
 cwd = hub root.
-Init scripts: bootstrap and harness in orchestrator/scripts/. Multi-repo sync: orchestrator/scripts/sync_repos + skill sync-repos. New permanent script → AskQuestion before writing.
+Init: setting/INIT.md and setting/init.json. Languages: setting/LANGUAGE.md and setting/language.json. Do not copy those rules here.
+The clone has no host adapter until bootstrap runs. Cursor adapter is complete. Other hosts are partial. See AGENTS.md.
+Init scripts: python3 orchestrator/scripts/bootstrap.py. Harness: orchestrator/scripts/harness/. Multi-repo sync: orchestrator/scripts/sync_repos + skill sync-repos. New permanent script → AskQuestion before writing.
 Generic memory: orchestrator/memory/MEMORY.md. Instance wings: setting/MEMORY.md. Handoff: orchestrator/memory/HANDOFF.md.
-Skills: the AI finds them in the host adapter paths. Those paths are links to orchestrator/skills/ and setting/skills/. Catalog: orchestrator/skills/README.md (caveman, ultracave, megacave, asd-ste100, no-ai-slop, sync-repos).
-Task contracts of this instance: setting/SUBAGENTS.md.
+Skills catalog: orchestrator/skills/README.md. Task contracts: setting/SUBAGENTS.md.
 Close of work: clean /tmp if the session wrote files there.
 Commit only on request; never force push; do not commit clones in repos/ on the parent, except exceptions in setting/GUARDRAILS.md.
-Init: setting/INIT.md and setting/init.json. If started=false, tell the user how to start the template. Offer tutorial or skip. Likely trigger: Iniciar template, or an equivalent in any language. Do not ask start languages until init starts.
-Tutorial: setting/TUTORIAL.md. Each step can be skipped. Skip the tutorial still runs required config.
-Languages: setting/LANGUAGE.md and setting/language.json. Defaults: en-US. Ask a repo writing language only when that repo is installed, one repo at a time.
-Chat: caveman. Opt-in: ultracave, megacave. File prose: asd-ste100. Slop: no-ai-slop. Chat = chat. Hub files = template. Child repo = repos[id].
+Chat voice and file prose: orchestrator/skills/README.md and setting/language.json.
 Harness smoke: python3 orchestrator/scripts/harness/smoke_routing.py
+Harness tests: python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'
 """
 
 
@@ -40,6 +39,18 @@ def _language_blurb() -> str:
         root = _hub_root()
         path = root / "setting" / "language.json"
         if not path.is_file():
+            started = False
+            init_path = root / "setting" / "init.json"
+            if init_path.is_file():
+                try:
+                    started = bool(json.loads(init_path.read_text(encoding="utf-8")).get("started"))
+                except (OSError, json.JSONDecodeError, AttributeError):
+                    started = False
+            if not started:
+                return (
+                    "Language: setting/language.json missing. "
+                    "Do not ask start languages until the user starts the template. Default: en-US."
+                )
             return (
                 "Language: setting/language.json missing. "
                 "Ask chat and template languages. Default: en-US. "
@@ -123,11 +134,11 @@ def _ensure_host() -> str:
         import subprocess
 
         root = _hub_root()
-        script = root / "orchestrator" / "scripts" / "bootstrap.sh"
+        script = root / "orchestrator" / "scripts" / "bootstrap.py"
         if not script.is_file():
-            return "Host: bootstrap.sh missing — adapter not applied."
+            return "Host: bootstrap.py missing — adapter not applied."
         proc = subprocess.run(
-            ["bash", str(script), "--host-only"],
+            [sys.executable, str(script), "--host-only"],
             cwd=str(root),
             check=False,
             capture_output=True,
@@ -146,7 +157,7 @@ def _ensure_host() -> str:
             return f"Current host: IDE={ide}; AI={ai}. Adapter in setting/host.json."
         return "Host: setting/host.json missing after bootstrap --host-only."
     except Exception:
-        return "Host: detection failed (fail-open). Run ./orchestrator/scripts/bootstrap.sh --host-only."
+        return "Host: detection failed (fail-open). Run python3 orchestrator/scripts/bootstrap.py --host-only."
 
 
 def main() -> int:
