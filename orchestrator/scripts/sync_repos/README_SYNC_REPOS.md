@@ -42,7 +42,7 @@ Windows: `orchestrator\scripts\sync_repos\sync_repos.bat …`
 - Dirty working tree → pull FAIL on that repo (commit, stash, or discard first).
 - Failure on one repo does not abort the others. At the end it prints an OK / SKIP / FAIL report.
 - Exit `0` if no FAIL; `1` if there was a failure.
-- Rejected push → `git pull --rebase` + push. Never force push.
+- Rejected push → `git pull --rebase` + push. Force push only if the user allows it.
 - Refuses commit if sensitive paths are present (`.env`, `credentials`, etc.).
 
 ## Skill

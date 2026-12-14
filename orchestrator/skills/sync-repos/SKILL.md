@@ -32,12 +32,12 @@ If `--status` shows no `.git` or a missing folder for a manifest id, run `python
 3. If the request is only to update local: `--pull-only` (or a normal sync, which already includes pull).
 4. Draft one message per dirty repo: hub uses `template`; a child repo uses `repos[id]` (default: `en-US`; 1–2 sentences on the why).
 5. Run sync with `--msg ID=text` (repeatable) and `-y`.
-6. Show the CLI final report (OK / SKIP / FAIL). If pull FAIL because of dirty, warn (no automatic stash). Do not invent force push.
+6. Show the CLI final report (OK / SKIP / FAIL). If pull FAIL because of dirty, warn (no automatic stash). Do not invent force push. Force push only if the user allows it.
 7. If the user asked for push only: `--push-only`. Commit only: `--commit-only`. Simulate: `--dry-run`.
 
 ## Rules
 
-- Never `--force` / `push --force` (also blocked by the hub `beforeShellExecution` hook).
+- Do not run `--force` / `push --force` unless the user allows it. The hub `beforeShellExecution` hook asks before a force push.
 - Never change `.git/config`.
 - Do not commit secrets (the CLI refuses `.env` / credentials; if it fails for that, warn).
 - Do not `git add` clones in `repos/` in the hub commit, except exceptions in `setting/GUARDRAILS.md`. The harness hook denies it.

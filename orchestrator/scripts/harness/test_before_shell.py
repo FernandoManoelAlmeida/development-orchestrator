@@ -28,19 +28,19 @@ def _hub(tmp: Path, repos: list[dict]) -> Path:
 class ForcePushTests(unittest.TestCase):
     def test_plain_force_denied(self) -> None:
         result = before_shell.evaluate("git push --force origin master", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_env_prefix_force_denied(self) -> None:
         result = before_shell.evaluate("FOO=1 git push --force", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_git_config_flag_force_denied(self) -> None:
         result = before_shell.evaluate("git -c foo=bar push --force", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_force_with_lease_denied(self) -> None:
         result = before_shell.evaluate("git push --force-with-lease", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_normal_push_allowed(self) -> None:
         result = before_shell.evaluate("git push origin master", "/tmp")
@@ -48,23 +48,23 @@ class ForcePushTests(unittest.TestCase):
 
     def test_plus_refspec_denied(self) -> None:
         result = before_shell.evaluate("git push +HEAD:master", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_command_git_force_denied(self) -> None:
         result = before_shell.evaluate("command git push --force", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_git_exe_force_denied(self) -> None:
         result = before_shell.evaluate("git.exe push --force", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_path_git_force_denied(self) -> None:
         result = before_shell.evaluate("/usr/bin/git push --force", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_force_if_includes_with_force_denied(self) -> None:
         result = before_shell.evaluate("git push --force --force-if-includes", "/tmp")
-        self.assertEqual(result["permission"], "deny")
+        self.assertEqual(result["permission"], "ask")
 
     def test_force_if_includes_alone_allowed(self) -> None:
         result = before_shell.evaluate("git push --force-if-includes", "/tmp")

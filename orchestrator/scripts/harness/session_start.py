@@ -17,7 +17,7 @@ Init scripts: python3 orchestrator/scripts/bootstrap.py. Harness: orchestrator/s
 Generic memory: orchestrator/memory/MEMORY.md. Instance wings: setting/MEMORY.md. Handoff: orchestrator/memory/HANDOFF.md.
 Skills catalog: orchestrator/skills/README.md. Task contracts: setting/SUBAGENTS.md.
 Close of work: clean /tmp if the session wrote files there.
-Commit only on request; never force push; do not commit clones in repos/ on the parent, except exceptions in setting/GUARDRAILS.md.
+Commit only on request. Force push only if the user allows. The hook asks before a force push. Do not commit clones in repos/ on the parent, except exceptions in setting/GUARDRAILS.md.
 Chat voice and file prose: orchestrator/skills/README.md and setting/language.json.
 Harness smoke: python3 orchestrator/scripts/harness/smoke_routing.py
 Harness tests: python3 -m unittest discover -s orchestrator/scripts/harness -p 'test_*.py'

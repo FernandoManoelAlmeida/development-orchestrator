@@ -21,7 +21,7 @@ Fill the table when child repos exist. See [`FILL-SETTING.md`](../FILL-SETTING.m
 - Work inside the relevant child repo.
 - Commit only on an explicit request.
 - Do not change `.git/config`.
-- Never force push.
+- Force push only when the user allows. The shell hook asks before a force push.
 - Do not commit clones in `repos/` on the parent, except exceptions in [`GUARDRAILS.md`](GUARDRAILS.md).
 
 ## Paths

@@ -44,7 +44,7 @@ Pull, commit, and push of the hub and of clones in `repos/*/`. IDs come from [`s
 | Simulate | `... --dry-run` |
 | One repo | `... --only REPO_ID --msg REPO_ID="…" -y` |
 
-Detail: [`sync_repos/README_SYNC_REPOS.md`](sync_repos/README_SYNC_REPOS.md). No force push.
+Detail: [`sync_repos/README_SYNC_REPOS.md`](sync_repos/README_SYNC_REPOS.md). Force push only if the user allows it.
 
 ## Create or persist a new script
 

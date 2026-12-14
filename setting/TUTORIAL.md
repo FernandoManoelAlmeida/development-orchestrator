@@ -82,7 +82,7 @@ python3 orchestrator/scripts/harness/smoke_routing.py
 ./orchestrator/scripts/sync_repos/sync_repos.sh --status
 ```
 
-Skill: `sync-repos`. No force push. Commit only when asked.
+Skill: `sync-repos`. Force push only if the user allows it. Commit only when asked.
 
 ## End
 

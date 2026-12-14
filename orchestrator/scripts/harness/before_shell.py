@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""beforeShellExecution — deny force-push and hub commits of child clones."""
+"""beforeShellExecution — ask on force-push; deny hub commits of child clones."""
 from __future__ import annotations
 
 import json
@@ -240,9 +240,9 @@ def _command_mentions_forbidden_add(
 
 def evaluate(command: str, cwd: str) -> dict:
     if _is_force_push(command):
-        return _deny(
-            "Force push blocked by the hub harness.",
-            "Hook: git push --force / -f / --force-with-lease / +refspec denied. No force push in this hub.",
+        return _ask(
+            "Force push needs your permission.",
+            "Hook: git push --force / -f / --force-with-lease / +refspec needs user allow. Do not force push unless the user allowed it.",
         )
 
     root = _hub_root(cwd)

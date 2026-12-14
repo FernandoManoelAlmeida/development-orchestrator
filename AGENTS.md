@@ -44,7 +44,7 @@ If the host requires a stub (`CLAUDE.md`, `GEMINI.md`, `TRAE.md`, or equivalent)
 
 - Commit only on an explicit request.
 - Do not change `.git/config`.
-- Never force push.
+- Force push only when the user allows. The shell hook asks before a force push.
 - Do not commit clones in `repos/` on the parent, except exceptions declared in `setting/GUARDRAILS.md`.
 - New permanent script in `orchestrator/scripts/`: AskQuestion before writing.
 
